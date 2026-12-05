@@ -17,8 +17,8 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 // while the layout itself switched at 768px, so the 640–767px band
 // rendered the stacked mobile composition inside the shorter desktop
 // canvas. Driving both from one JS value keeps them in sync.
-const DESKTOP_CANVAS_HEIGHT = 880;
-const MOBILE_CANVAS_HEIGHT = 1220;
+const DESKTOP_CANVAS_HEIGHT = 620;
+const MOBILE_CANVAS_HEIGHT = 1060;
 
 export function CreditsScene() {
   const isMobile = useIsMobile();

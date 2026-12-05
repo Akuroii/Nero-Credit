@@ -55,13 +55,15 @@ export function EnergyField({ reducedMotion }: EnergyFieldProps) {
     const from = getPosition(activeId);
     if (!from) return [];
     const character = getCharacter(activeId);
+    if (!character) return [];
     return character.connections
       .map((targetId: CharacterId) => {
         const to = getPosition(targetId);
-        if (!to) return null;
+        const target = getCharacter(targetId);
+        if (!to || !target) return null;
         const seed = pairSeed(activeId, targetId);
         const { d } = buildPath(from.x, from.y, to.x, to.y, seed);
-        return { id: `${activeId}-${targetId}`, d, accent: getCharacter(targetId).accent };
+        return { id: `${activeId}-${targetId}`, d, accent: target.accent };
       })
       .filter((v): v is NonNullable<typeof v> => v !== null);
   })();

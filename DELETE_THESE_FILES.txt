@@ -1,0 +1,5 @@
+Delete these two files from your repo (a zip cannot delete files):
+public/avatars/Moon_Head.png
+public/avatars/Partner_Unnamed_Head.png
+
+Keep: Nozomi_Head.png, Zah_Head.png, CharacterBubble.tsx, bubble-ring.png (unused, reported only).

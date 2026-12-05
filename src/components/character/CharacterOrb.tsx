@@ -20,6 +20,19 @@ export function CharacterOrb({ character, size, active, reducedMotion }: Charact
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <div
+        className="absolute overflow-hidden rounded-full"
+        style={{ inset: size * 0.11 }}
+      >
+        <img
+          src={character.avatar}
+          alt=""
+          draggable={false}
+          className="absolute left-1/2 top-1/2 h-full w-full select-none object-contain"
+          style={{ transform: `translate(-50%, -50%) scale(${character.displayScale})` }}
+        />
+      </div>
+
+      <div
         className="absolute rounded-full overflow-hidden transition-transform duration-500"
         style={{
           inset: -size * 0.18,
@@ -34,19 +47,6 @@ export function CharacterOrb({ character, size, active, reducedMotion }: Charact
             innerRadius: 0.08,
           }}
           paused={reducedMotion}
-        />
-      </div>
-
-      <div
-        className="absolute overflow-hidden rounded-full"
-        style={{ inset: size * 0.11 }}
-      >
-        <img
-          src={character.avatar}
-          alt=""
-          draggable={false}
-          className="absolute left-1/2 top-1/2 h-full w-full select-none object-contain"
-          style={{ transform: `translate(-50%, -50%) scale(${character.displayScale})` }}
         />
       </div>
 

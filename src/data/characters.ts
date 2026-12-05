@@ -6,8 +6,10 @@
  * data-driven from here — no per-character markup duplication.
  *
  * RELATIONSHIP STRUCTURE (source of truth, do not infer extra edges):
- *   Aqua  → Zah, GetTheMoon, Nozomi, Joe Fadl, Akuroi   (Aqua is the hub)
+ *   Aqua  → Akuroi
  *   Akuroi → Shizuka, Shadow, Snow                       (Akuroi is the hub)
+ * Zah and Nozomi are `hidden` (kept recoverable, not rendered, and no
+ * longer linked from Aqua). Joe Fadl and GetTheMoon were removed.
  * Each character's `connections` is populated symmetrically (both
  * directions of every edge) so the energy system fires the same way
  * regardless of which end of a link is hovered.
@@ -34,9 +36,7 @@ export type CharacterId =
   | 'akuroi'
   | 'aqua'
   | 'zah'
-  | 'moon'
   | 'nozomi'
-  | 'joefadl'
   | 'shadow'
   | 'snow'
   | 'shizuka';
@@ -72,20 +72,22 @@ export interface Character {
   nameFontScale?: number;
   /** Only Aqua has this. */
   socials?: SocialLink[];
+  /** Kept in the data (and recoverable) but not rendered in the scene. */
+  hidden?: boolean;
 }
 
-export const characters: Character[] = [
+const allCharacters: Character[] = [
   {
     id: 'aqua',
     name: 'Aqua',
     role: "Nero's Father",
     avatar: '/avatars/Aqua_Head.png',
-    position: { x: 35, y: 11 },
-    mobilePosition: { x: 50, y: 7 },
+    position: { x: 35, y: 15.5 },
+    mobilePosition: { x: 50, y: 33.7 },
     depth: 0,
     baseSize: 140,
     displayScale: 1.0,
-    connections: ['zah', 'moon', 'nozomi', 'joefadl', 'akuroi'],
+    connections: ['akuroi'],
     motionSeed: 0.31,
     accent: '#ffc266',
     orbHue: 30,
@@ -102,8 +104,8 @@ export const characters: Character[] = [
     name: 'Akuroi',
     role: 'Developer',
     avatar: '/avatars/Akuroi_Head.png',
-    position: { x: 65, y: 9 },
-    mobilePosition: { x: 50, y: 63 },
+    position: { x: 65, y: 12.5 },
+    mobilePosition: { x: 50, y: 49 },
     depth: 0.02,
     baseSize: 140,
     displayScale: 1.0,
@@ -117,8 +119,8 @@ export const characters: Character[] = [
     name: 'Snow',
     role: 'Assistant',
     avatar: '/avatars/Snow_Head.png',
-    position: { x: 15, y: 41 },
-    mobilePosition: { x: 50, y: 74 },
+    position: { x: 15, y: 70 },
+    mobilePosition: { x: 50, y: 62.6 },
     depth: 0.18,
     baseSize: 124,
     displayScale: 1.1,
@@ -133,8 +135,8 @@ export const characters: Character[] = [
     name: 'Shadow',
     role: 'Assistant',
     avatar: '/avatars/Shadow_Head.png',
-    position: { x: 50, y: 39 },
-    mobilePosition: { x: 50, y: 86 },
+    position: { x: 50, y: 67 },
+    mobilePosition: { x: 50, y: 76.3 },
     depth: 0.15,
     baseSize: 126,
     displayScale: 1.14,
@@ -149,30 +151,14 @@ export const characters: Character[] = [
     name: 'Shizuka',
     role: 'Assistant',
     avatar: '/avatars/Shizuka_Head.png',
-    position: { x: 79, y: 41 },
-    mobilePosition: { x: 50, y: 98 },
+    position: { x: 79, y: 70 },
+    mobilePosition: { x: 50, y: 90 },
     depth: 0.18,
     baseSize: 116,
     displayScale: 1.5,
     connections: ['akuroi'],
     motionSeed: 0.89,
     accent: '#dfe6ff',
-    orbHue: 200,
-    nameFontScale: 1.15,
-  },
-  {
-    id: 'joefadl',
-    name: 'Joe Fadl',
-    role: 'Partner',
-    avatar: '/avatars/Partner_Unnamed_Head.png',
-    position: { x: 17, y: 90 },
-    mobilePosition: { x: 50, y: 39 },
-    depth: 0.3,
-    baseSize: 118,
-    displayScale: 1.2,
-    connections: ['aqua'],
-    motionSeed: 0.83,
-    accent: '#89cff0',
     orbHue: 200,
     nameFontScale: 1.15,
   },
@@ -191,22 +177,7 @@ export const characters: Character[] = [
     accent: '#00DFBF',
     orbHue: 235,
     nameFontScale: 1.15,
-  },
-  {
-    id: 'moon',
-    name: 'GetTheMoon',
-    role: 'Partner',
-    avatar: '/avatars/Moon_Head.png',
-    position: { x: 33, y: 66 },
-    mobilePosition: { x: 50, y: 16 },
-    depth: 0.24,
-    baseSize: 118,
-    displayScale: 1.05,
-    connections: ['aqua'],
-    motionSeed: 0.19,
-    accent: '#a78bfa',
-    orbHue: 269,
-    nameFontScale: 1.15,
+    hidden: true,
   },
   {
     id: 'zah',
@@ -223,11 +194,16 @@ export const characters: Character[] = [
     accent: '#8fb8ff',
     orbHue: 195,
     nameFontScale: 1.15,
+    hidden: true,
   },
 ];
 
-export const getCharacter = (id: CharacterId) =>
-  characters.find((c) => c.id === id)!;
+/** Characters actually rendered in the scene (hidden ones excluded). */
+export const characters: Character[] = allCharacters.filter((c) => !c.hidden);
+
+/** Looks up any character, including hidden ones. */
+export const getCharacter = (id: CharacterId): Character | undefined =>
+  allCharacters.find((c) => c.id === id);
 
 /** Resolve full connection pairs (deduped) for the energy system */
 export const connectionPairs: [CharacterId, CharacterId][] = (() => {
