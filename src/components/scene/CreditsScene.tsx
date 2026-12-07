@@ -1,4 +1,8 @@
+import { useState } from 'react';
 import { characters, SIZE_SCALE } from '../../data/characters';
+import { ShoalIntro } from '../shoal/ShoalIntro';
+import { ShoalBand } from '../shoal/ShoalBand';
+import { ShoalLab, type ShoalChoice } from '../shoal/ShoalLab';
 import { CreditCharacter } from '../character/CreditCharacter';
 import { NeroCore } from '../nero/NeroCore';
 import { CurvedText } from '../nero/CurvedText';
@@ -17,11 +21,13 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 // while the layout itself switched at 768px, so the 640–767px band
 // rendered the stacked mobile composition inside the shorter desktop
 // canvas. Driving both from one JS value keeps them in sync.
-const DESKTOP_CANVAS_HEIGHT = 620;
-const MOBILE_CANVAS_HEIGHT = 1060;
+const DESKTOP_CANVAS_HEIGHT = 780;
+const MOBILE_CANVAS_HEIGHT = 1140;
 
 export function CreditsScene() {
   const isMobile = useIsMobile();
+  const [shoal, setShoal] = useState<ShoalChoice>('intro'); // intro plays once on load
+  const [introKey, setIntroKey] = useState(0);
   const reducedMotion = usePrefersReducedMotion();
   const neroSize = Math.round((isMobile ? 120 : 150) * SIZE_SCALE);
   const canvasHeight = isMobile ? MOBILE_CANVAS_HEIGHT : DESKTOP_CANVAS_HEIGHT;
@@ -34,6 +40,8 @@ export function CreditsScene() {
           <EnergyField reducedMotion={reducedMotion} />
           <DiscordLink />
           <VisitorCounter />
+          {shoal === 'intro' && <ShoalIntro runKey={introKey} onFinish={() => setShoal('off')} />}
+          <ShoalLab value={shoal} onChange={setShoal} onReplay={() => { setIntroKey((k) => k + 1); setShoal('intro'); }} />
 
           {/* Real text for accessibility/SEO; the visible title lives on
               the curved arcs around Nero's own image below. */}
@@ -64,7 +72,10 @@ export function CreditsScene() {
                   width={neroSize * 1.7}
                   fontSize={neroSize * 0.16}
                 />
-                <div style={{ marginTop: -neroSize * 0.12 }}>
+                {/* NeroCore is absolutely centred; giving its wrapper real
+                    size puts the arcs above and below the portrait, as
+                    designed, instead of hiding them behind it. */}
+                <div className="relative" style={{ width: neroSize, height: neroSize, marginTop: -neroSize * 0.12 }}>
                   <NeroCore size={neroSize} />
                 </div>
                 <CurvedText
@@ -87,6 +98,7 @@ export function CreditsScene() {
               ))}
             </div>
           </div>
+          {shoal === 'persistent' && <ShoalBand />}
         </div>
       </EnergyProvider>
     </PointerFieldProvider>
