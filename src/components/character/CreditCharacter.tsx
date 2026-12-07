@@ -4,10 +4,10 @@ import { SIZE_SCALE, type Character } from '../../data/characters';
 import { CharacterOrb } from './CharacterOrb';
 import { CurvedName } from './CurvedName';
 import { TitleReveal } from './TitleReveal';
-import { AquaSocialLinks } from './AquaSocialLinks';
+import { AquaSocialLinks, type SocialMenuState } from './AquaSocialLinks';
 import { useCharacterMotion } from '../../hooks/useCharacterMotion';
-import { useHasHover } from '../../hooks/useHasHover';
 import { useEnergy } from '../energy/EnergyProvider';
+import { useIsMobile } from '../../hooks/useViewport';
 
 interface CreditCharacterProps {
   character: Character;
@@ -17,10 +17,12 @@ interface CreditCharacterProps {
 
 export function CreditCharacter({ character, position, reducedMotion }: CreditCharacterProps) {
   const [active, setActive] = useState(false);
-  const [pinned, setPinned] = useState(false); // Aqua-only, touch-only: tap-toggle for the social menu
+  const [menu, setMenu] = useState<SocialMenuState>('closed'); // Aqua-only social menu
   const hitRef = useRef<HTMLButtonElement>(null);
   const { activeId, setActiveId, registerPosition } = useEnergy();
-  const hasHover = useHasHover();
+  const isMobile = useIsMobile();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const burstTimer = useRef<number | null>(null);
 
   const depthScale = 1 - character.depth * 0.26;
   const size = character.baseSize * SIZE_SCALE * depthScale;
@@ -31,7 +33,8 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
     ref: hitRef,
     motionSeed: character.motionSeed,
     reducedMotion,
-    isActive: active,
+    isActive: active || menu !== 'closed',
+    repelPaused: menu !== 'closed',
   });
 
   // Large hit area: this is the character's main clickable/interactive
@@ -40,17 +43,35 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
   const activate = () => setActive(true);
   const deactivate = () => setActive(false);
 
-  // On touch devices, Aqua's social menu is a tap-toggle (open on first
-  // tap, close on second) rather than press-and-hold — everything else,
-  // and Aqua herself on hover-capable devices, keeps the hover behavior.
+  // Aqua's menu: click opens, a second click bursts, both end closed.
+  // Outside press and Escape close quietly (no burst).
   const handleClick = () => {
-    if (hasSocials && !hasHover) setPinned((v) => !v);
+    if (!hasSocials) return;
+    if (menu === 'closed') setMenu('open');
+    else if (menu === 'open') {
+      setMenu('burst');
+      burstTimer.current = window.setTimeout(() => setMenu('closed'), reducedMotion ? 120 : 1250);
+    }
   };
+  useEffect(() => {
+    if (menu !== 'open') return;
+    const onDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setMenu('closed');
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenu('closed');
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menu]);
+  useEffect(() => () => { if (burstTimer.current) clearTimeout(burstTimer.current); }, []);
 
-  const socialOpen = hasSocials && (hasHover ? active : pinned);
-  // The name/orb/title "engaged" look follows the same rule, so Aqua's
-  // whole card reads as open while her pinned social menu is showing.
-  const visuallyActive = active || (hasSocials && !hasHover && pinned);
+  // The "engaged" look follows hover/focus, or the menu being open.
+  const visuallyActive = active || menu === 'open';
 
   // Relationship energy trigger: deliberately a *tighter* area (roughly
   // the orb itself, via energyRef below) so hovering the padded margin
@@ -85,6 +106,7 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
 
   return (
     <div
+      ref={wrapRef}
       className="absolute"
       style={{
         left: `${position.x}%`,
@@ -94,17 +116,19 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
       }}
     >
       <motion.div style={{ x: springX, y: springY }}>
-        <div style={floatStyle} className="float-layer">
+        <div style={{ ...floatStyle, position: 'relative' }} className="float-layer">
           <button
             ref={hitRef}
             type="button"
             className="group relative flex cursor-pointer flex-col items-center rounded-full outline-none"
             style={{
-              width: hasSocials ? size * 1.12 * 2 : hitSize,
-              height: hitSize + 44 + (hasSocials ? size * 0.68 + 46 : 0),
+              width: hitSize,
+              height: hitSize + 44,
               paddingTop: 14,
             }}
             aria-label={`${character.name}, ${character.role}`}
+            aria-expanded={hasSocials ? menu === 'open' : undefined}
+            aria-controls={hasSocials ? `social-${character.id}` : undefined}
             onMouseEnter={activate}
             onMouseLeave={deactivate}
             onFocus={activate}
@@ -155,15 +179,23 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
               <TitleReveal role={character.role} accent={character.accent} visible={visuallyActive} />
             </div>
 
-            {hasSocials && (
-              <AquaSocialLinks
-                socials={character.socials!}
-                accent={character.accent}
-                open={socialOpen}
-                radius={size * 0.68}
-              />
-            )}
           </button>
+          {hasSocials && (
+            <div
+              className="pointer-events-none absolute left-1/2"
+              style={{ top: 14 + 0.7817 * size, width: 0, height: 0, zIndex: 5 }}
+            >
+              <div className="pointer-events-auto">
+                <AquaSocialLinks
+                  id={`social-${character.id}`}
+                  socials={character.socials!}
+                  state={menu}
+                  orbSize={size}
+                  isMobile={isMobile}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </motion.div>
     </div>

@@ -16,6 +16,8 @@ interface UseCharacterMotionOptions {
   reducedMotion: boolean;
   /** True while hovered/focused — calms the idle float */
   isActive: boolean;
+  /** Suspends repel (e.g. while Aqua's social menu is open) */
+  repelPaused?: boolean;
 }
 
 export function useCharacterMotion({
@@ -26,8 +28,11 @@ export function useCharacterMotion({
   repelStrength = 22,
   reducedMotion,
   isActive,
+  repelPaused = false,
 }: UseCharacterMotionOptions) {
   const pointer = usePointerField();
+  const pausedRef = useRef(repelPaused);
+  pausedRef.current = repelPaused;
 
   // Repel offset, spring-smoothed for organic settle-in/settle-out
   const repelX = useMotionValue(0);
@@ -65,7 +70,7 @@ export function useCharacterMotion({
     const dy = cy - py;
     const dist = Math.hypot(dx, dy) || 1;
 
-    if (!active || dist > repelRadius) {
+    if (!active || dist > repelRadius || pausedRef.current) {
       repelX.set(0);
       repelY.set(0);
       return;

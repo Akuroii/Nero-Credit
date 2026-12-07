@@ -1,92 +1,65 @@
-import { motion } from 'framer-motion';
-import { useState } from 'react';
 import type { SocialLink } from '../../data/characters';
-import { SocialGlyph } from './SocialGlyphs';
+import { BRAND_PATHS, BRAND_TINT } from './BrandIcons';
+
+export type SocialMenuState = 'closed' | 'open' | 'burst';
 
 interface AquaSocialLinksProps {
+  id: string;
   socials: SocialLink[];
-  accent: string;
-  open: boolean;
-  /** Radius the icons burst out to, in px */
-  radius: number;
+  state: SocialMenuState;
+  /** Orb diameter in px; offsets and bubble sizes scale with it */
+  orbSize: number;
+  isMobile: boolean;
 }
 
 /**
- * Adapted from the Circle Menu's interaction language: items sit
- * collapsed at the center by default and spring outward to points on
- * an arc when opened, staggered per index, with a blur→sharp fade
- * matching the reference's icon-swap treatment. Unlike the original
- * component, there's no separate trigger button — Aqua's own orb
- * *is* the trigger, since she's already a hoverable character; adding
- * a second button on top of her would compete with that interaction
- * rather than feel integrated with it.
+ * Glass-bubble social menu. Rendered as a SIBLING of Aqua's button
+ * (links are real <a> elements and must not nest inside a <button>).
+ * Anchored at the orb centre by the parent. Opens on click; a second
+ * click bursts the bubbles outward and downward; both exits end in the
+ * closed state. Closed bubbles are `visibility: hidden`, so they are
+ * neither focusable nor clickable.
  *
- * The arc is a downward fan (not a full circle) so it opens away from
- * the name/orb/title stack above it instead of overlapping them.
+ * Offsets are authored for a 140px orb and scaled by orbSize/140.
+ * Desktop: cluster to the lower-left (away from Nero and the energy
+ * lines). Mobile: cluster to the right/up, where the zigzag leaves room.
  */
-export function AquaSocialLinks({ socials, accent, open, radius }: AquaSocialLinksProps) {
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const n = socials.length;
+const SIZES = [56, 46, 62, 44, 52];
+const OFFSETS_DESKTOP: [number, number][] = [[-128, -34], [-156, 46], [-96, 104], [-18, 136], [64, 112]];
+const OFFSETS_MOBILE: [number, number][] = [[104, -96], [146, -34], [140, 34], [100, 96], [14, -138]];
 
+export function AquaSocialLinks({ id, socials, state, orbSize, isMobile }: AquaSocialLinksProps) {
+  const k = orbSize / 140;
+  const offs = isMobile ? OFFSETS_MOBILE : OFFSETS_DESKTOP;
   return (
-    <div
-      className="pointer-events-none relative"
-      style={{ width: radius * 2, height: radius + 46 }}
-    >
-      {socials.map((social, i) => {
-        const t = n === 1 ? 0.5 : i / (n - 1);
-        const angleDeg = -62 + t * 124; // fan spanning ~124° below center
-        const angleRad = (angleDeg * Math.PI) / 180;
-        const x = radius * Math.sin(angleRad);
-        const y = radius * Math.cos(angleRad);
-        const isHovered = hoveredId === social.id;
-
+    <div id={id} className="sbm" data-state={state} role="group" aria-label="Aqua’s social links">
+      {socials.map((s, i) => {
+        const [x, y] = offs[i % offs.length]!;
+        const size = SIZES[i % SIZES.length]! * (isMobile ? 0.92 : 1);
         return (
-          <motion.a
-            key={social.id}
-            href={social.url}
+          <a
+            key={s.id}
+            href={s.url}
             target="_blank"
             rel="noreferrer"
-            aria-label={social.label}
-            className="pointer-events-auto absolute left-1/2 top-0 flex items-center justify-center rounded-full"
+            aria-label={s.label}
+            className="sb"
+            tabIndex={state === 'open' ? 0 : -1}
             style={{
-              width: 46,
-              height: 46,
-              marginLeft: -23,
-              color: 'var(--text-primary)',
-              background: 'rgba(255,255,255,0.07)',
-              border: `1px solid ${accent}55`,
-              backdropFilter: 'blur(4px)',
+              ['--bs' as string]: `${size}px`,
+              ['--x' as string]: `${x * k}px`,
+              ['--y' as string]: `${y * k}px`,
+              ['--i' as string]: i,
+              ['--bc' as string]: BRAND_TINT[s.id] ?? '#7fe2ff',
             }}
-            initial={false}
-            animate={{
-              x: open ? x : 0,
-              y: open ? y : 0,
-              opacity: open ? 1 : 0,
-              scale: open ? (isHovered ? 1.18 : 1) : 0.4,
-              filter: open ? 'blur(0px)' : 'blur(6px)',
-            }}
-            whileHover={{ scale: 1.18 }}
-            transition={{
-              delay: open ? i * 0.025 : (n - i) * 0.015,
-              type: 'spring',
-              stiffness: 320,
-              damping: 26,
-            }}
-            onMouseEnter={() => setHoveredId(social.id)}
-            onMouseLeave={() => setHoveredId(null)}
-            tabIndex={open ? 0 : -1}
           >
-            <SocialGlyph id={social.id} className="h-5 w-5" />
-            {isHovered && (
-              <span
-                className="absolute top-full mt-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6rem] font-medium tracking-wide"
-                style={{ background: 'rgba(6,15,24,0.85)', color: accent }}
-              >
-                {social.label}
-              </span>
-            )}
-          </motion.a>
+            <span className="sb-in" style={{ animationDelay: `${-i * 0.9}s` }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={BRAND_PATHS[s.id]} />
+              </svg>
+            </span>
+            <span className="sb-tip">{s.label}</span>
+          </a>
         );
       })}
     </div>
