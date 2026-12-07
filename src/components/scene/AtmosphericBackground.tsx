@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { useIsMobile } from '../../hooks/useViewport';
-import { Jellyfish } from './Jellyfish';
+import { JellyfishSwarm } from './JellyfishSwarm';
 
 /**
  * Tidewater: a sunlit-to-deep water column. Kept from the original:
@@ -128,12 +128,8 @@ export function AtmosphericBackground() {
         })}
       </svg>
 
-      {/* jellyfish: far behind the characters, clear of Aqua's menu zone */}
-      <Jellyfish left="80%" top="34%" width={isMobile ? 70 : 118} opacity={0.5} blur={0.6} path="a" drift={90} delay={20} reducedMotion={reducedMotion} />
-      <Jellyfish left="4%" top="70%" width={isMobile ? 60 : 92} opacity={0.34} blur={1.4} tint="#b9d4ff" path="b" drift={110} delay={55} reducedMotion={reducedMotion} />
-      {!isMobile && (
-        <Jellyfish left="62%" top="84%" width={64} opacity={0.24} blur={2} tint="#bff5ea" path="c" drift={100} delay={10} reducedMotion={reducedMotion} />
-      )}
+      {/* jellyfish: they travel (see JellyfishSwarm), always behind the characters */}
+      <JellyfishSwarm isMobile={isMobile} reducedMotion={reducedMotion} />
 
       {/* vignette to keep focus centred */}
       <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 90% 90% at 50% 45%, transparent 45%, #050f18 100%)' }} />
@@ -190,18 +186,12 @@ export function AtmosphericBackground() {
           90% { opacity: 0.6; }
           100% { transform: translate(0, -110vh); opacity: 0; }
         }
-        .jf { position: absolute; will-change: transform; animation: jfPathA 90s ease-in-out infinite alternate; }
-        .jf-path-a { animation-name: jfPathA; } .jf-path-b { animation-name: jfPathB; } .jf-path-c { animation-name: jfPathC; }
-        @keyframes jfPathA { 0%{transform:translate(0,0)} 50%{transform:translate(-9vw,-14vh)} 100%{transform:translate(-3vw,-30vh)} }
-        @keyframes jfPathB { 0%{transform:translate(0,0)} 50%{transform:translate(7vw,-12vh)} 100%{transform:translate(14vw,-24vh)} }
-        @keyframes jfPathC { 0%{transform:translate(0,0)} 50%{transform:translate(-6vw,-9vh)} 100%{transform:translate(4vw,-18vh)} }
-        .jf-body { animation: jfLift 4.4s ease-in-out infinite; }
-        .jf-bell { transform-box: fill-box; transform-origin: 50% 12%; animation: jfPulse 4.4s ease-in-out infinite; }
+        .jf { position: relative; }
+        .jf-bell { transform-box: fill-box; transform-origin: 50% 12%; }
+        .jf-drag { transform-box: fill-box; transform-origin: 50% 0; }
         .jf-t, .jf-a { transform-box: fill-box; transform-origin: 50% 0; animation: jfSway 4s ease-in-out infinite alternate; }
-        @keyframes jfPulse { 0%{transform:scale(1,1)} 22%{transform:scale(1.09,.84)} 100%{transform:scale(1,1)} }
-        @keyframes jfLift { 0%{transform:translateY(0)} 22%{transform:translateY(-9px)} 100%{transform:translateY(0)} }
         @keyframes jfSway { from{transform:rotate(-5deg) skewX(-3deg)} to{transform:rotate(5deg) skewX(3deg)} }
-        @media (prefers-reduced-motion: reduce) { .jf, .jf-body, .jf-bell, .jf-t, .jf-a { animation: none !important; } }
+        @media (prefers-reduced-motion: reduce) { .jf-t, .jf-a { animation: none !important; } }
       `}</style>
     </div>
   );

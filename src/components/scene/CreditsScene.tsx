@@ -1,8 +1,5 @@
-import { useState } from 'react';
 import { characters, SIZE_SCALE } from '../../data/characters';
-import { ShoalIntro } from '../shoal/ShoalIntro';
-import { ShoalBand } from '../shoal/ShoalBand';
-import { ShoalLab, type ShoalChoice } from '../shoal/ShoalLab';
+import { ShoalSystem } from '../shoal/ShoalSystem';
 import { CreditCharacter } from '../character/CreditCharacter';
 import { NeroCore } from '../nero/NeroCore';
 import { CurvedText } from '../nero/CurvedText';
@@ -21,13 +18,11 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 // while the layout itself switched at 768px, so the 640–767px band
 // rendered the stacked mobile composition inside the shorter desktop
 // canvas. Driving both from one JS value keeps them in sync.
-const DESKTOP_CANVAS_HEIGHT = 780;
+const DESKTOP_CANVAS_HEIGHT = 640;
 const MOBILE_CANVAS_HEIGHT = 1140;
 
 export function CreditsScene() {
   const isMobile = useIsMobile();
-  const [shoal, setShoal] = useState<ShoalChoice>('intro'); // intro plays once on load
-  const [introKey, setIntroKey] = useState(0);
   const reducedMotion = usePrefersReducedMotion();
   const neroSize = Math.round((isMobile ? 120 : 150) * SIZE_SCALE);
   const canvasHeight = isMobile ? MOBILE_CANVAS_HEIGHT : DESKTOP_CANVAS_HEIGHT;
@@ -35,13 +30,11 @@ export function CreditsScene() {
   return (
     <PointerFieldProvider>
       <EnergyProvider>
-        <div className="relative min-h-screen w-full">
+        <div className="relative flex min-h-screen w-full flex-col justify-center">
           <AtmosphericBackground />
           <EnergyField reducedMotion={reducedMotion} />
           <DiscordLink />
           <VisitorCounter />
-          {shoal === 'intro' && <ShoalIntro runKey={introKey} onFinish={() => setShoal('off')} />}
-          <ShoalLab value={shoal} onChange={setShoal} onReplay={() => { setIntroKey((k) => k + 1); setShoal('intro'); }} />
 
           {/* Real text for accessibility/SEO; the visible title lives on
               the curved arcs around Nero's own image below. */}
@@ -55,13 +48,13 @@ export function CreditsScene() {
               the tall mobile stack, which usually exceeds the viewport)
               it simply guarantees the padding on both ends as the page
               scrolls, instead of the composition starting flush at y=0. */}
-          <div className="relative flex min-h-screen w-full items-center justify-center px-4 py-14 md:py-24">
+          <div className="relative flex w-full flex-none items-center justify-center px-4 py-14 md:pb-2 md:pt-8">
             <div
               className="relative mx-auto w-full max-w-[1150px]"
               style={{ height: canvasHeight }}
             >
               <div
-                className="absolute left-1/2 flex flex-col items-center"
+                className="absolute left-1/2 z-[60] flex flex-col items-center"
                 style={{ top: '2%', transform: 'translateX(-50%)' }}
                 aria-hidden="true"
               >
@@ -98,7 +91,7 @@ export function CreditsScene() {
               ))}
             </div>
           </div>
-          {shoal === 'persistent' && <ShoalBand />}
+          <ShoalSystem />
         </div>
       </EnergyProvider>
     </PointerFieldProvider>

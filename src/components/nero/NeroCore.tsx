@@ -19,6 +19,7 @@ export function NeroCore({ size }: NeroCoreProps) {
   return (
     <button
       type="button"
+      data-jf-avoid
       onMouseEnter={playNeroSound}
       onClick={playNeroSound}
       aria-label="Nero Sama"

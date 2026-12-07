@@ -1,6 +1,5 @@
-Delete (already removed in the earlier approved change):
+Delete from the repo (a zip cannot delete):
 public/avatars/Moon_Head.png
 public/avatars/Partner_Unnamed_Head.png
 
-Prototype-only (remove once a Shoal placement is chosen):
-src/components/shoal/ShoalLab.tsx and its use in CreditsScene.tsx
+No dependencies were added. Paths are relative to the project root.

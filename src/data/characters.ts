@@ -83,7 +83,7 @@ const allCharacters: Character[] = [
     role: "Nero's Father",
     avatar: '/avatars/Aqua_Head.png',
     position: { x: 28, y: 24 },
-    mobilePosition: { x: 32, y: 35.5 },
+    mobilePosition: { x: 40, y: 37.5 },
     depth: 0,
     baseSize: 140,
     displayScale: 1.0,

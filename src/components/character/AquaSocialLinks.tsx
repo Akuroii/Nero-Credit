@@ -24,15 +24,27 @@ interface AquaSocialLinksProps {
  * Desktop: cluster to the lower-left (away from Nero and the energy
  * lines). Mobile: cluster to the right/up, where the zigzag leaves room.
  */
+/**
+ * 'orbit' = the Reef Frame ring from the earlier prototype (bubbles on a
+ * circle around Aqua's orb, the ring turning slowly while open, icons
+ * counter-rotated so they stay upright). 'cluster' = the glass-bubble
+ * cluster, kept as the fallback. Switch here.
+ */
+const MENU_VARIANT: 'orbit' | 'cluster' = 'orbit';
 const SIZES = [56, 46, 62, 44, 52];
 const OFFSETS_DESKTOP: [number, number][] = [[-128, -34], [-156, 46], [-96, 104], [-18, 136], [64, 112]];
 const OFFSETS_MOBILE: [number, number][] = [[104, -96], [146, -34], [140, 34], [100, 96], [14, -138]];
 
 export function AquaSocialLinks({ id, socials, state, orbSize, isMobile }: AquaSocialLinksProps) {
   const k = orbSize / 140;
-  const offs = isMobile ? OFFSETS_MOBILE : OFFSETS_DESKTOP;
+  const orbit = MENU_VARIANT === 'orbit';
+  const R = (isMobile ? 100 : 116) * k;
+  const offs: [number, number][] = orbit
+    ? socials.map((_, i) => [(R / k) * Math.cos(((-90 + i * (360 / socials.length)) * Math.PI) / 180), (R / k) * Math.sin(((-90 + i * (360 / socials.length)) * Math.PI) / 180)])
+    : isMobile ? OFFSETS_MOBILE : OFFSETS_DESKTOP;
   return (
-    <div id={id} className="sbm" data-state={state} role="group" aria-label="Aqua’s social links">
+    <div id={id} className="sbm" data-state={state} data-variant={MENU_VARIANT} role="group" aria-label="Aqua’s social links">
+      <div className="sb-ring">
       {socials.map((s, i) => {
         const [x, y] = offs[i % offs.length]!;
         const size = SIZES[i % SIZES.length]! * (isMobile ? 0.92 : 1);
@@ -57,11 +69,12 @@ export function AquaSocialLinks({ id, socials, state, orbSize, isMobile }: AquaS
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d={BRAND_PATHS[s.id]} />
               </svg>
+              <span className="sb-tip">{s.label}</span>
             </span>
-            <span className="sb-tip">{s.label}</span>
           </a>
         );
       })}
+      </div>
     </div>
   );
 }
