@@ -181,7 +181,9 @@ body {
   transition: transform 1.05s cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--i) * 45ms),
     opacity 0.95s ease-in calc(var(--i) * 45ms), filter 0.9s, visibility 0s;
 }
+.sb-ring { position: absolute; inset: 0; }
 .sb-in {
+  position: relative;
   display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
   transition: transform 0.25s;
 }
@@ -196,8 +198,12 @@ body {
 }
 .sb:hover .sb-tip, .sb:focus-visible .sb-tip { opacity: 1; }
 @keyframes sbBob { to { transform: translateY(-6px); } }
+@keyframes sbSpin { to { transform: rotate(360deg); } }
+/* Orbit variant: the ring turns while the menu is open or bursting; icons counter-rotate to stay upright. */
+.sbm[data-variant='orbit']:not([data-state='closed']) .sb-ring { animation: sbSpin 46s linear infinite; }
+.sbm[data-variant='orbit']:not([data-state='closed']) .sb-in { animation: sbSpin 46s linear infinite reverse; }
 @media (prefers-reduced-motion: reduce) {
   .sb, .sbm[data-state='open'] .sb, .sbm[data-state='burst'] .sb { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
-  .sbm[data-state='open'] .sb-in { animation: none; }
+  .sbm[data-state='open'] .sb-in, .sbm[data-variant='orbit']:not([data-state='closed']) .sb-in, .sbm[data-variant='orbit']:not([data-state='closed']) .sb-ring { animation: none; }
   .sbm[data-state='burst'] .sb { transform: translate(var(--x), var(--y)) scale(1); }
 }

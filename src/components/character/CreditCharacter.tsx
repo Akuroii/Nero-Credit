@@ -120,6 +120,7 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
           <button
             ref={hitRef}
             type="button"
+            data-jf-avoid
             className="group relative flex cursor-pointer flex-col items-center rounded-full outline-none"
             style={{
               width: hitSize,

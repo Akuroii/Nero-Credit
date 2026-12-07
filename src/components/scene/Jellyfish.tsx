@@ -1,37 +1,24 @@
 import { useId } from 'react';
 
 interface JellyfishProps {
-  /** Position of the jellyfish' start point, % of the viewport */
-  left: string;
-  top: string;
   /** Rendered width in px */
   width: number;
   opacity: number;
   /** Depth blur in px (far = blurrier) */
   blur?: number;
   tint?: string;
-  /** Which slow drift path to follow */
-  path: 'a' | 'b' | 'c';
-  /** Seconds for one drift leg (alternates) */
-  drift: number;
-  /** Negative offset so jellyfish never start in sync */
-  delay?: number;
-  reducedMotion: boolean;
 }
 
 /**
  * A single moon-jelly style jellyfish: translucent bell with a frilled
  * rim and four gonad rings, four oral arms, and ten fine tentacles.
- * Motion is layered so no two parts move in lock-step:
- *  - drift: one very slow path across the viewport (wrapper)
- *  - lift + pulse: the bell contracts quickly and relaxes slowly, and
- *    the whole body rises slightly on each contraction (same period)
- *  - arms and tentacles: independent sway, different periods/phases
- * It is environmental only: pointer-events none, aria-hidden.
+ * Travel, bell pulsation and tentacle trailing are driven by
+ * JellyfishSwarm (one shared loop); here only the arms and tentacles keep
+ * their own CSS sway, at different periods and phases, so they move
+ * independently of each other. Environmental only: aria-hidden,
+ * pointer-events none.
  */
-export function Jellyfish({
-  left, top, width, opacity, blur = 0, tint = '#9fe8ff', path, drift, delay = 0, reducedMotion,
-}: JellyfishProps) {
+export function Jellyfish({ width, opacity, blur = 0, tint = '#9fe8ff' }: JellyfishProps) {
   const gid = useId().replace(/:/g, '');
   const tentacles = Array.from({ length: 10 }, (_, i) => {
     const x = 26 + i * 7.6;
@@ -68,14 +55,8 @@ export function Jellyfish({
   return (
     <div
       aria-hidden="true"
-      className={`jf jf-path-${path}`}
-      style={{
-        left, top, width, opacity,
-        filter: blur ? `blur(${blur}px)` : undefined,
-        animationDuration: `${drift}s`,
-        animationDelay: `${-delay}s`,
-        animationPlayState: reducedMotion ? 'paused' : 'running',
-      }}
+      className="jf"
+      style={{ width, opacity, filter: blur ? `blur(${blur}px)` : undefined }}
     >
       <svg viewBox="0 0 120 230" width="100%" style={{ overflow: 'visible', display: 'block' }}>
         <defs>
@@ -102,8 +83,10 @@ export function Jellyfish({
             </g>
             <path d="M20 66C25 40 44 28 64 30" fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="3" strokeLinecap="round" />
           </g>
-          {arms}
-          {tentacles}
+          <g className="jf-drag">
+            {arms}
+            {tentacles}
+          </g>
         </g>
       </svg>
     </div>
