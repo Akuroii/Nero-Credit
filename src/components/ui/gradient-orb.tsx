@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useMemo, useEffect } from "react";
+import { useRef, useMemo, useEffect, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -215,7 +215,8 @@ function GradientScene({ config }: { config: Required<GradientOrbConfig> }) {
     if (!materialRef.current) return;
 
     const t = state.clock.elapsedTime;
-    const dt = t - lastTimeRef.current;
+    // Clamped so an orb waking up from an off-screen pause doesn't jump.
+    const dt = Math.min(0.1, t - lastTimeRef.current);
     lastTimeRef.current = t;
 
     rotRef.current += dt * config.rotationSpeed;
@@ -265,7 +266,7 @@ export function GradientOrb({
 }: {
   config?: GradientOrbConfig;
   className?: string;
-  /** Freezes the frameloop — used for prefers-reduced-motion and off-screen orbs. */
+  /** Freezes the frameloop — used for prefers-reduced-motion. Off-screen orbs pause themselves. */
   paused?: boolean;
 }) {
   const config = useMemo(
@@ -280,12 +281,25 @@ export function GradientOrb({
     ],
   );
 
+  // Stop rendering while scrolled out of view (matters on the tall mobile layout).
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setInView(!!e?.isIntersecting), {
+      rootMargin: "100px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <div className={`h-full w-full ${className}`}>
+    <div ref={wrapRef} className={`h-full w-full ${className}`}>
       <Canvas
         gl={{ antialias: true, alpha: true }}
         dpr={[1, config.maxDpr]}
-        frameloop={paused ? "demand" : "always"}
+        frameloop={paused || !inView ? "demand" : "always"}
         style={{ background: "transparent" }}
       >
         <GradientScene config={config} />
