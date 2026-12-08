@@ -1,209 +1,41 @@
-@import "tailwindcss";
 
-@font-face {
-  font-family: "Dynamo Shadow";
-  src: url("/fonts/Dynamo_Shadow_Std_Regular.otf") format("opentype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
+/* ---------- Aqua bubble pop (append to the end of src/index.css) ----------
+   Per-bubble pop on click: quick swell + fade (.sb), a ring + 6 droplets
+   (.sb-fx, mounted only while popping). Runs alongside the native link
+   click. Bubbles regrow after ~1.5s. .sb-slot is display: contents so the
+   existing absolute positioning of .sb / .sb-fx is unchanged. */
+.sb-slot { display: contents; }
+.sb[data-pop='pop'] { animation: sbPop 0.22s ease-out forwards; pointer-events: none; }
+.sb[data-pop='regrow'] { animation: sbRegrow 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes sbPop {
+  0% { transform: translate(var(--x), var(--y)) scale(1); opacity: 1; }
+  40% { transform: translate(var(--x), var(--y)) scale(1.22); opacity: 1; }
+  100% { transform: translate(var(--x), var(--y)) scale(1.4); opacity: 0; }
 }
-
-:root {
-  /* --- world palette: dreamy deep-water, cyan/blue with warm accents --- */
-  --void-950: #060f18;
-  --dusk-800: #0d2130;
-  --dusk-700: #122c3e;
-  --mist-100: #eef8ff;
-  --mist-200: #dbeffb;
-
-  --glow-violet: #8fb0ff;
-  --glow-pink: #ffb6c9;
-  --glow-cyan: #7fe2ff;
-  --glow-gold: #ffd48f;
-  --glow-teal: #63e0c9;
-
-  --text-primary: #f2fbff;
-  --text-secondary: #a9c7d6;
-  --text-muted: #6f93a3;
-
-  color-scheme: dark;
+@keyframes sbRegrow {
+  0% { transform: translate(var(--x), var(--y)) scale(0.15); opacity: 0; }
+  100% { transform: translate(var(--x), var(--y)) scale(1); opacity: 1; }
 }
-
-html,
-body,
-#root {
-  height: 100%;
+.sb-fx { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: translate(var(--x), var(--y)); pointer-events: none; }
+.sb-fx::before {
+  content: ''; position: absolute; left: calc(var(--bs) / -2); top: calc(var(--bs) / -2);
+  width: var(--bs); height: var(--bs); border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85); animation: sbRing 0.45s ease-out forwards;
 }
-
-body {
-  margin: 0;
-  background: var(--void-950);
-  color: var(--text-primary);
-  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-.font-display {
-  font-family: "Dynamo Shadow", "Inter", sans-serif;
-  letter-spacing: 0.01em;
-}
-
-/* Utility: GPU-friendly, no layout thrash */
-.will-transform {
-  will-change: transform;
-}
-
-@keyframes floatIdle {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  25% {
-    transform: translate(calc(var(--float-amp, 10px) * 0.4), calc(var(--float-amp, 10px) * -1))
-      rotate(var(--float-rot, 1deg));
-  }
-  50% {
-    transform: translate(calc(var(--float-amp, 10px) * -0.3), calc(var(--float-amp, 10px) * -0.2))
-      rotate(0deg);
-  }
-  75% {
-    transform: translate(calc(var(--float-amp, 10px) * -0.6), calc(var(--float-amp, 10px) * 0.8))
-      rotate(calc(var(--float-rot, 1deg) * -1));
-  }
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-}
-
-/* Top-left Discord link: slow idle breathing float on the artwork,
-   and a separate gentle scale-pulse on its glow. Both are
-   transform-only so they stay cheap and never touch layout. */
-@keyframes discordFloat {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
-}
-@keyframes discordGlowPulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.08);
-  }
-}
-
-/* Relationship energy: the traveling dot along a connection path.
-   Plain CSS so it costs nothing while running (compositor-driven, no
-   JS ticking) and — more importantly — simply ceases to exist the
-   instant its element is unmounted, with no separate "stop" step
-   required. Only ever mounted while a character is actively engaged;
-   see EnergyField.tsx. */
-@keyframes energyTravel {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
-}
-
-::selection {
-  background: var(--glow-violet);
-  color: var(--void-950);
-}
-
-/* Scrollbar kept minimal / in-world */
-::-webkit-scrollbar {
-  width: 10px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--dusk-700);
-  border-radius: 999px;
-}
-
-/* ---------- Aqua social bubbles (glass, menu anchored at her orb) ---------- */
-.sbm { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.sb {
-  position: absolute;
-  left: calc(var(--bs) / -2);
-  top: calc(var(--bs) / -2);
-  width: var(--bs);
-  height: var(--bs);
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: #f2fbff;
-  text-decoration: none;
-  outline: none;
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(0, 0) scale(0.2);
-  transition: transform 0.35s ease-in, opacity 0.25s ease-in, visibility 0s 0.35s;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background:
-    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.08) 34%,
-      color-mix(in srgb, var(--bc) 24%, rgba(127, 226, 255, 0.1)) 62%, rgba(8, 30, 46, 0.5));
+.sb-fx::after {
+  content: ''; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%;
+  background: #fff; --d: calc(var(--bs) * 0.42);
   box-shadow:
-    inset 0 -7px 14px color-mix(in srgb, var(--bc) 45%, transparent),
-    0 8px 20px rgba(0, 0, 0, 0.35);
+    0 calc(var(--d) * -1) 0 var(--bc), calc(var(--d) * 0.87) calc(var(--d) * -0.5) 0 #fff,
+    calc(var(--d) * 0.87) calc(var(--d) * 0.5) 0 var(--bc), 0 var(--d) 0 #fff,
+    calc(var(--d) * -0.87) calc(var(--d) * 0.5) 0 var(--bc), calc(var(--d) * -0.87) calc(var(--d) * -0.5) 0 #fff;
+  animation: sbDrops 0.5s ease-out forwards;
 }
-.sbm[data-state='open'] .sb {
-  visibility: visible;
-  opacity: 1;
-  pointer-events: auto;
-  transform: translate(var(--x), var(--y)) scale(1);
-  transition: transform 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i) * 60ms),
-    opacity 0.3s calc(var(--i) * 60ms), visibility 0s;
-}
-.sbm[data-state='burst'] .sb {
-  visibility: visible;
-  opacity: 0;
-  filter: blur(3px);
-  transform: translate(calc(var(--x) * 2.3), calc(var(--y) * 2.3 + 150px)) scale(1.3);
-  transition: transform 1.05s cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--i) * 45ms),
-    opacity 0.95s ease-in calc(var(--i) * 45ms), filter 0.9s, visibility 0s;
-}
-.sb-ring { position: absolute; inset: 0; }
-.sb-in {
-  position: relative;
-  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
-  transition: transform 0.25s;
-}
-.sbm[data-state='open'] .sb-in { animation: sbBob 5s ease-in-out infinite alternate; }
-.sb svg { width: 44%; height: 44%; fill: currentColor; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4)); }
-.sb:hover .sb-in, .sb:focus-visible .sb-in { transform: scale(1.14); }
-.sb:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.sb-tip {
-  position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%);
-  white-space: nowrap; font-size: 0.68rem; padding: 2px 8px; border-radius: 999px;
-  background: rgba(4, 14, 22, 0.85); color: var(--text-primary); opacity: 0; transition: opacity 0.2s; pointer-events: none;
-}
-.sb:hover .sb-tip, .sb:focus-visible .sb-tip { opacity: 1; }
-@keyframes sbBob { to { transform: translateY(-6px); } }
-@keyframes sbSpin { to { transform: rotate(360deg); } }
-/* Orbit variant: the ring turns while the menu is open or bursting; icons counter-rotate to stay upright. */
-.sbm[data-variant='orbit']:not([data-state='closed']) .sb-ring { animation: sbSpin 46s linear infinite; }
-.sbm[data-variant='orbit']:not([data-state='closed']) .sb-in { animation: sbSpin 46s linear infinite reverse; }
+@keyframes sbRing { from { transform: scale(0.7); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes sbDrops { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .sb, .sbm[data-state='open'] .sb, .sbm[data-state='burst'] .sb { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
-  .sbm[data-state='open'] .sb-in, .sbm[data-variant='orbit']:not([data-state='closed']) .sb-in, .sbm[data-variant='orbit']:not([data-state='closed']) .sb-ring { animation: none; }
-  .sbm[data-state='burst'] .sb { transform: translate(var(--x), var(--y)) scale(1); }
+  .sb-fx { display: none; }
+  .sb[data-pop='pop'] { animation: sbPopRM 0.12s linear forwards; }
+  .sb[data-pop='regrow'] { animation: none; }
+  @keyframes sbPopRM { from { opacity: 1; } to { opacity: 0; } }
 }
