@@ -17,12 +17,15 @@ interface CreditCharacterProps {
 
 export function CreditCharacter({ character, position, reducedMotion }: CreditCharacterProps) {
   const [active, setActive] = useState(false);
-  const [menu, setMenu] = useState<SocialMenuState>('closed'); // Aqua-only social menu
+  // Aqua-only social bubbles. They start 'closed' and spring out right
+  // after mount, so they are visible from the first moment. Clicking
+  // Aqua herself bursts them all; they then regrow on their own.
+  const [menu, setMenu] = useState<SocialMenuState>('closed');
+  const [socialHover, setSocialHover] = useState(false);
   const hitRef = useRef<HTMLButtonElement>(null);
   const { activeId, setActiveId, registerPosition } = useEnergy();
   const isMobile = useIsMobile();
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const burstTimer = useRef<number | null>(null);
+  const timers = useRef<number[]>([]);
 
   const depthScale = 1 - character.depth * 0.26;
   const size = character.baseSize * SIZE_SCALE * depthScale;
@@ -33,53 +36,34 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
     ref: hitRef,
     motionSeed: character.motionSeed,
     reducedMotion,
-    isActive: active || menu !== 'closed',
-    repelPaused: menu !== 'closed',
+    // Float pauses while hovering the bubbles so they are easy to hit.
+    isActive: active || socialHover,
+    // Always-visible bubbles must not flee the pointer that is aiming at them.
+    repelPaused: hasSocials,
   });
 
-  // Large hit area: this is the character's main clickable/interactive
-  // area (title reveal, orb glow, floating pause). Kept generous —
-  // never shrunk for the sake of the relationship effect.
   const activate = () => setActive(true);
   const deactivate = () => setActive(false);
 
-  // Aqua's menu: click opens, a second click bursts, both end closed.
-  // Outside press and Escape close quietly (no burst).
-  const handleClick = () => {
-    if (!hasSocials) return;
-    if (menu === 'closed') setMenu('open');
-    else if (menu === 'open') {
-      setMenu('burst');
-      burstTimer.current = window.setTimeout(() => setMenu('closed'), reducedMotion ? 120 : 1250);
-    }
+  const later = (fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
   };
   useEffect(() => {
-    if (menu !== 'open') return;
-    const onDown = (e: PointerEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setMenu('closed');
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenu('closed');
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [menu]);
-  useEffect(() => () => { if (burstTimer.current) clearTimeout(burstTimer.current); }, []);
+    if (!hasSocials) return;
+    later(() => setMenu('open'), 350);
+    return () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  }, [hasSocials]);
 
-  // The "engaged" look follows hover/focus, or the menu being open.
-  const visuallyActive = active || menu === 'open';
+  // Aqua click: burst all bubbles, let them travel back invisibly, regrow.
+  const handleClick = () => {
+    if (!hasSocials || menu !== 'open') return;
+    setMenu('burst');
+    later(() => setMenu('closed'), reducedMotion ? 120 : 1250);
+    later(() => setMenu('open'), reducedMotion ? 240 : 1700);
+  };
 
-  // Relationship energy trigger: deliberately a *tighter* area (roughly
-  // the orb itself, via energyRef below) so hovering the padded margin
-  // around a character doesn't light up connections — only actually
-  // engaging the character does. Uses Pointer Events so mouse hover and
-  // touch press/release are both handled by the same, reliable pair of
-  // handlers instead of separate mouse/touch listeners that can miss
-  // each other when the element is mid-float/repel.
+  const visuallyActive = active;
+
   const activateEnergy = () => {
     if (hitRef.current) {
       const r = hitRef.current.getBoundingClientRect();
@@ -91,8 +75,6 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
     if (activeId === character.id) setActiveId(null);
   };
 
-  // Keep this character's position registered for the energy system even
-  // when it isn't the active one (so it can be a valid *target*).
   useEffect(() => {
     const measure = () => {
       if (!hitRef.current) return;
@@ -106,7 +88,6 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
 
   return (
     <div
-      ref={wrapRef}
       className="absolute"
       style={{
         left: `${position.x}%`,
@@ -122,14 +103,8 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
             type="button"
             data-jf-avoid
             className="group relative flex cursor-pointer flex-col items-center rounded-full outline-none"
-            style={{
-              width: hitSize,
-              height: hitSize + 44,
-              paddingTop: 14,
-            }}
+            style={{ width: hitSize, height: hitSize + 44, paddingTop: 14 }}
             aria-label={`${character.name}, ${character.role}`}
-            aria-expanded={hasSocials ? menu === 'open' : undefined}
-            aria-controls={hasSocials ? `social-${character.id}` : undefined}
             onMouseEnter={activate}
             onMouseLeave={deactivate}
             onFocus={activate}
@@ -149,14 +124,9 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
             </div>
 
             <div className="relative" style={{ width: size, height: size }}>
-              {/* The WebGL canvas inside CharacterOrb installs its own
-                  internal pointer-event system (for raycasting support),
-                  which can swallow/intercept pointerenter/leave before
-                  they reach our handlers — the likely cause of energy
-                  sometimes failing to deactivate. Fix: make the orb
-                  itself inert to pointer events and use a transparent
-                  overlay on top purely for the energy trigger, so the
-                  canvas never sees pointer events at all. */}
+              {/* The WebGL canvas installs its own pointer system that can
+                  swallow pointerenter/leave; keep it inert and use a
+                  transparent overlay purely for the energy trigger. */}
               <div style={{ pointerEvents: 'none' }}>
                 <CharacterOrb
                   character={character}
@@ -179,14 +149,17 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
             <div className="mt-2">
               <TitleReveal role={character.role} accent={character.accent} visible={visuallyActive} />
             </div>
-
           </button>
           {hasSocials && (
             <div
               className="pointer-events-none absolute left-1/2"
               style={{ top: 14 + 0.7817 * size, width: 0, height: 0, zIndex: 5 }}
             >
-              <div className="pointer-events-auto">
+              <div
+                className="pointer-events-auto"
+                onPointerEnter={() => setSocialHover(true)}
+                onPointerLeave={() => setSocialHover(false)}
+              >
                 <AquaSocialLinks
                   id={`social-${character.id}`}
                   socials={character.socials!}
