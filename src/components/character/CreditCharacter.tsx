@@ -4,7 +4,7 @@ import { SIZE_SCALE, type Character } from '../../data/characters';
 import { CharacterOrb } from './CharacterOrb';
 import { CurvedName } from './CurvedName';
 import { TitleReveal } from './TitleReveal';
-import { AquaSocialLinks, type SocialMenuState } from './AquaSocialLinks';
+import { AquaSocialLinks } from './AquaSocialLinks';
 import { useCharacterMotion } from '../../hooks/useCharacterMotion';
 import { useEnergy } from '../energy/EnergyProvider';
 import { useIsMobile } from '../../hooks/useViewport';
@@ -17,15 +17,11 @@ interface CreditCharacterProps {
 
 export function CreditCharacter({ character, position, reducedMotion }: CreditCharacterProps) {
   const [active, setActive] = useState(false);
-  // Aqua-only social bubbles. They start 'closed' and spring out right
-  // after mount, so they are visible from the first moment. Clicking
-  // Aqua herself bursts them all; they then regrow on their own.
-  const [menu, setMenu] = useState<SocialMenuState>('closed');
+  // Hovering Aqua's social bubbles calms her idle float so they are easy to hit.
   const [socialHover, setSocialHover] = useState(false);
   const hitRef = useRef<HTMLButtonElement>(null);
   const { activeId, setActiveId, registerPosition } = useEnergy();
   const isMobile = useIsMobile();
-  const timers = useRef<number[]>([]);
 
   const depthScale = 1 - character.depth * 0.26;
   const size = character.baseSize * SIZE_SCALE * depthScale;
@@ -36,31 +32,14 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
     ref: hitRef,
     motionSeed: character.motionSeed,
     reducedMotion,
-    // Float pauses while hovering the bubbles so they are easy to hit.
     isActive: active || socialHover,
-    // Always-visible bubbles must not flee the pointer that is aiming at them.
+    // Aqua's bubbles are always on screen and clickable, so her whole group
+    // must not drift away from the pointer that is aiming at them.
     repelPaused: hasSocials,
   });
 
   const activate = () => setActive(true);
   const deactivate = () => setActive(false);
-
-  const later = (fn: () => void, ms: number) => {
-    timers.current.push(window.setTimeout(fn, ms));
-  };
-  useEffect(() => {
-    if (!hasSocials) return;
-    later(() => setMenu('open'), 350);
-    return () => { timers.current.forEach(clearTimeout); timers.current = []; };
-  }, [hasSocials]);
-
-  // Aqua click: burst all bubbles, let them travel back invisibly, regrow.
-  const handleClick = () => {
-    if (!hasSocials || menu !== 'open') return;
-    setMenu('burst');
-    later(() => setMenu('closed'), reducedMotion ? 120 : 1250);
-    later(() => setMenu('open'), reducedMotion ? 240 : 1700);
-  };
 
   const visuallyActive = active;
 
@@ -103,7 +82,7 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
             type="button"
             data-jf-avoid
             className="group relative flex cursor-pointer flex-col items-center rounded-full outline-none"
-            style={{ width: hitSize, height: hitSize + 44, paddingTop: 14 }}
+            style={{ width: hitSize, height: hitSize + 44, paddingTop: 14, zIndex: 1 }}
             aria-label={`${character.name}, ${character.role}`}
             onMouseEnter={activate}
             onMouseLeave={deactivate}
@@ -112,7 +91,6 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
             onTouchStart={activate}
             onTouchEnd={deactivate}
             onTouchCancel={deactivate}
-            onClick={handleClick}
           >
             <div style={{ width: size * 1.18, marginBottom: size * 0.035 }}>
               <CurvedName
@@ -153,7 +131,7 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
           {hasSocials && (
             <div
               className="pointer-events-none absolute left-1/2"
-              style={{ top: 14 + 0.7817 * size, width: 0, height: 0, zIndex: 5 }}
+              style={{ top: 14 + 0.7817 * size, width: 0, height: 0 }}
             >
               <div
                 className="pointer-events-auto"
@@ -163,9 +141,9 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
                 <AquaSocialLinks
                   id={`social-${character.id}`}
                   socials={character.socials!}
-                  state={menu}
                   orbSize={size}
                   isMobile={isMobile}
+                  reducedMotion={reducedMotion}
                 />
               </div>
             </div>

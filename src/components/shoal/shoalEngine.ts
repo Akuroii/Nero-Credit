@@ -19,8 +19,11 @@ export interface ShoalOptions {
   host: HTMLElement;
   canvas: HTMLCanvasElement;
   words: readonly string[];
+  /** Initial value only; change it later with handle.setMobile(). */
   mobile: boolean;
   reduced: boolean;
+  /** false = "quick arrival": skip the vortex/intro and pour straight into the band. Default true. */
+  intro?: boolean;
   getBandRect: () => Rect | null; // in host (page) coordinates
   onPhase: (phase: Phase, word: number) => void;
 }
@@ -28,6 +31,8 @@ export interface ShoalHandle {
   skip(): void;
   next(): boolean;
   relayout(): void;
+  /** Breakpoint changed: update the flag and relayout in place (phase and fish are kept). */
+  setMobile(mobile: boolean): void;
   dispose(): void;
 }
 
@@ -71,7 +76,8 @@ function drawFish(ctx: CanvasRenderingContext2D, length: number, bend: number) {
 }
 
 export function createShoal(o: ShoalOptions): ShoalHandle {
-  const { host, canvas, words, mobile, reduced } = o;
+  const { host, canvas, words, reduced } = o;
+  let mobile = o.mobile; // read at call time, so a breakpoint change takes effect without a new engine
   const ctx = canvas.getContext('2d')!;
   let W = 0, H = 0, dpr = 1;
   let fish: Fish[] = [];
@@ -153,6 +159,7 @@ export function createShoal(o: ShoalOptions): ShoalHandle {
   const key = (x: number, y: number) => x + y * 0.25;
   // Give each live fish a point, left to right so the school pours in rather than crossing itself.
   function assign(pts: { x: number; y: number }[], allowExit: boolean) {
+    if (!pts.length) return; // nothing to aim at (degenerate region): keep current targets instead of crashing the page
     const live = fish.filter((f) => f.alive).sort((a, b) => key(a.x, a.y) - key(b.x, b.y));
     pts.sort(() => Math.random() - 0.5);
     let use = pts.slice(0, live.length).sort((a, b) => key(a.x, a.y) - key(b.x, b.y));
@@ -361,11 +368,17 @@ export function createShoal(o: ShoalOptions): ShoalHandle {
   let ro: ResizeObserver | null = null, timer = 0;
   function relayout() {
     measure(); ensureSpritesDirty();
-    if (phase === 'vortex') { region = introRect(); C = { x: region.x + region.w / 2, y: region.y + region.h / 2 }; return; }
-    const band = o.getBandRect();
-    if (phase === 'formed' || phase === 'held') aimAt(introRect(), word, false);
-    else if (band) aimAt(band, word, false);
-    if (reduced) placeStatic(); else wake();
+    if (reduced) { placeStatic(); return; }
+    // Intro phases that orbit the intro region keep doing so; everything else re-aims at its own target.
+    if (phase === 'vortex' || (phase === 'swirl' && inIntro)) {
+      region = introRect(); C = { x: region.x + region.w / 2, y: region.y + region.h / 2 };
+    } else if (phase === 'formed' || phase === 'held') {
+      aimAt(introRect(), word, false);
+    } else {
+      const band = o.getBandRect();
+      if (band) aimAt(band, word, false);
+    }
+    wake();
   }
   function ensureSpritesDirty() { spriteLen = 0; if (fish.length) ensureSprites(spacing * 2.05); }
 
@@ -374,10 +387,19 @@ export function createShoal(o: ShoalOptions): ShoalHandle {
     if (disposed) return;
     measure();
     const count = Math.round(Math.min(mobile ? 900 : 1700, Math.max(500, (W * Math.min(H, 1000)) / 1000 * (mobile ? 1.5 : 1.15))));
-    region = introRect(); C = { x: region.x + region.w / 2, y: region.y + region.h / 2 };
+    const band = o.getBandRect();
+    const quick = o.intro === false && !reduced && !!band;
+    region = quick ? band! : introRect(); C = { x: region.x + region.w / 2, y: region.y + region.h / 2 };
     spawn(count);
     if (reduced) { placeStatic(); setPhase('settled'); inIntro = false; return; }
     ensureSprites(14);
+    if (quick) { // returning visitor: the school swims in from the sides straight into the band
+      inIntro = false;
+      aimAt(band!, word, true);
+      setPhase('migrate');
+      wake();
+      return;
+    }
     setPhase('vortex');
     wake();
   };
@@ -389,6 +411,7 @@ export function createShoal(o: ShoalOptions): ShoalHandle {
     skip() { if (phase === 'vortex' || phase === 'formed' || phase === 'swirl' || phase === 'held') { if (reduced) return; startMigrate(); wake(); } },
     next: trigger,
     relayout,
+    setMobile(m: boolean) { if (m === mobile) return; mobile = m; if (fish.length) relayout(); },
     dispose() {
       disposed = true; running = false; cancelAnimationFrame(raf); clearTimeout(timer); ro?.disconnect();
       window.removeEventListener('pointermove', onMove); document.removeEventListener('click', onClick);

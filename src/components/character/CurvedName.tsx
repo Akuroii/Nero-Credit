@@ -25,7 +25,7 @@ export function CurvedName({ name, color, active, fontScale = 1 }: CurvedNamePro
     >
       <path id={pathId} d="M 20 40 Q 110 18 200 40" fill="none" />
       <text
-        className="font-display"
+        className="font-display name-halo"
         fontSize={24 * fontScale}
         letterSpacing="0.5"
         textAnchor="middle"
