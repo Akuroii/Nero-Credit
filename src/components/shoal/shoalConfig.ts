@@ -8,7 +8,7 @@ export const SHOAL_WORDS = ['NERO SAMA', 'SENSE AQUA'] as const;
 
 export const SHOAL_TIMING = {
   vortexSeconds: 3.4, // fish spiral in behind the scene
-  waitForClickSeconds: 9, // formed text waits this long for a click, then moves on
+  waitForClickSeconds: 4, // formed text waits this long for a click, then moves on by itself
   secondWordHoldSeconds: 3.2, // intro only: how long a clicked-into word stays before settling
   swirlSeconds: 1.1, // whirlpool when the text is clicked
 } as const;

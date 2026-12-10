@@ -1,115 +1,149 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import type { SocialLink } from '../../data/characters';
 import { BRAND_PATHS, BRAND_TINT } from './BrandIcons';
-
-export type SocialMenuState = 'closed' | 'open' | 'burst';
-type BubblePhase = 'pop' | 'regrow';
+import { useBubblePopSound } from '../../hooks/useBubblePopSound';
 
 interface AquaSocialLinksProps {
   id: string;
   socials: SocialLink[];
-  state: SocialMenuState;
-  /** Orb diameter in px; offsets and bubble sizes scale with it */
+  /** Orb diameter in px; the orbit and bubble sizes scale with it */
   orbSize: number;
   isMobile: boolean;
+  reducedMotion: boolean;
 }
 
 /**
- * Glass-bubble social menu, anchored at Aqua's orb centre. Rendered as a
- * SIBLING of Aqua's button (links are real <a>; they must not nest in a
- * <button>). The parent owns the group state (`closed` -> `open` on load,
- * `burst` when Aqua herself is clicked); each bubble also owns a tiny
- * per-bubble pop: click -> swell + ring + droplets -> gone -> regrows.
+ * Aqua's social bubbles: always visible, orbiting her orb on a shallow,
+ * tilted ellipse (the Reef Frame idea, adapted so it never crosses her
+ * curved name above or role badge below).
  *
- * The pop is purely cosmetic and runs ALONGSIDE the native anchor click
- * (no preventDefault, no delay, no window.open), so navigation, middle/
- * ctrl-click and keyboard Enter behave exactly like a plain link.
+ * - Movement is pure CSS (`offset-path` + two keyframe tracks in
+ *   index.css): no per-frame JS. The far half of the orbit is smaller,
+ *   dimmer and behind the orb; the near half is in front.
+ * - Each bubble is a real <a>. A click pops THAT bubble only
+ *   (idle -> pop -> hidden -> regrow -> idle) and plays the pop sound,
+ *   while the browser navigates normally — nothing is prevented or
+ *   delayed. While a bubble is popping/hidden, activation is ignored
+ *   (and keyboard Enter is swallowed so it can't navigate twice).
+ * - Reduced motion: static arrangement, no pop visuals, sound only.
  *
- * Variants: 'arc' (default) is a fixed fan on Aqua's left, chosen because
- * an always-visible ring would sit on her curved name (top) and role pill
- * (bottom). 'orbit' / 'cluster' are kept as before.
+ * Geometry is authored for a 140px orb and scaled by orbSize/140.
  */
-const MENU_VARIANT: 'arc' | 'orbit' | 'cluster' = 'arc';
-const SIZES = [56, 46, 62, 44, 52];
-const OFFSETS_DESKTOP: [number, number][] = [[-128, -34], [-156, 46], [-96, 104], [-18, 136], [64, 112]];
-const OFFSETS_MOBILE: [number, number][] = [[104, -96], [146, -34], [140, 34], [100, 96], [14, -138]];
-const POP_MS = 1500;
-const REGROW_MS = 800;
-const rad = (deg: number) => (deg * Math.PI) / 180;
+type Phase = 'enter' | 'idle' | 'pop' | 'hidden' | 'regrow';
 
-function offsetsFor(n: number, isMobile: boolean, k: number): { offs: [number, number][]; R: number } {
-  const R = (isMobile ? 100 : 116) * k;
-  if (MENU_VARIANT === 'cluster') return { offs: isMobile ? OFFSETS_MOBILE : OFFSETS_DESKTOP, R };
-  // orbit: full circle from the top. arc: fan from upper-left to lower-left.
-  const start = MENU_VARIANT === 'orbit' ? -90 : 235;
-  const step = MENU_VARIANT === 'orbit' ? 360 / n : -100 / Math.max(1, n - 1);
-  const r = (MENU_VARIANT === 'arc' ? (isMobile ? 112 : 132) : isMobile ? 100 : 116);
-  return {
-    offs: Array.from({ length: n }, (_, i) => [r * Math.cos(rad(start + i * step)), r * Math.sin(rad(start + i * step))] as [number, number]),
-    R,
-  };
+const SIZES = [56, 46, 62, 44, 52];
+const ORBIT = {
+  desktop: { rx: 112, ry: 32, tilt: 16 },
+  mobile: { rx: 104, ry: 30, tilt: -18 }, // right end rises, away from Akuroi (stacked below-right on mobile)
+} as const;
+const PERIOD_S = 44;
+const POP_MS = 400; // shell gone at ~60ms; ring + droplets finish by 400ms
+const REGROW_MS = 650;
+const HIDDEN_MIN_MS = 1400;
+const HIDDEN_JITTER_MS = 400;
+
+/** Closed ellipse as an SVG path, centred on the origin, rotated by `tilt`.
+ *  Starts at the right end of the major axis and runs clockwise: through the
+ *  bottom (near side), then back over the top (far side). */
+function orbitPath(rx: number, ry: number, tiltDeg: number) {
+  const t = (tiltDeg * Math.PI) / 180;
+  const f = (n: number) => n.toFixed(2);
+  const px = rx * Math.cos(t), py = rx * Math.sin(t);
+  return `path("M ${f(px)} ${f(py)} A ${f(rx)} ${f(ry)} ${tiltDeg} 0 1 ${f(-px)} ${f(-py)} A ${f(rx)} ${f(ry)} ${tiltDeg} 0 1 ${f(px)} ${f(py)} Z")`;
 }
 
-export function AquaSocialLinks({ id, socials, state, orbSize, isMobile }: AquaSocialLinksProps) {
+export function AquaSocialLinks({ id, socials, orbSize, isMobile, reducedMotion }: AquaSocialLinksProps) {
   const k = orbSize / 140;
-  const { offs } = offsetsFor(socials.length, isMobile, k);
-  const [phase, setPhase] = useState<Record<string, BubblePhase>>({});
-  const timers = useRef(new Set<number>());
+  const o = isMobile ? ORBIT.mobile : ORBIT.desktop;
+  const path = useMemo(() => orbitPath(o.rx * k, o.ry * k, o.tilt), [o.rx, o.ry, o.tilt, k]);
+  const playPop = useBubblePopSound();
 
+  const [phase, setPhase] = useState<Record<string, Phase>>({});
+  const timers = useRef(new Map<string, number[]>());
   useEffect(() => {
-    const t = timers.current;
-    return () => { t.forEach(clearTimeout); t.clear(); };
+    const all = timers.current;
+    return () => {
+      all.forEach((list) => list.forEach(clearTimeout));
+      all.clear();
+    };
   }, []);
 
-  const later = (fn: () => void, ms: number) => {
-    const t = window.setTimeout(() => { timers.current.delete(t); fn(); }, ms);
-    timers.current.add(t);
+  const set = (sid: string, p: Phase) => setPhase((cur) => ({ ...cur, [sid]: p }));
+  const clearTimers = (sid: string) => {
+    timers.current.get(sid)?.forEach(clearTimeout);
+    timers.current.delete(sid);
   };
-  const pop = (sid: string) => {
-    if (phase[sid]) return;
-    setPhase((p) => ({ ...p, [sid]: 'pop' }));
-    later(() => setPhase((p) => ({ ...p, [sid]: 'regrow' })), POP_MS);
-    later(() => setPhase((p) => { const { [sid]: _gone, ...rest } = p; return rest; }), POP_MS + REGROW_MS);
+  const at = (sid: string, ms: number, fn: () => void) => {
+    const t = window.setTimeout(fn, ms);
+    timers.current.set(sid, [...(timers.current.get(sid) ?? []), t]);
   };
 
+  const activate = (sid: string) => (e: MouseEvent<HTMLAnchorElement>) => {
+    const cur = phase[sid] ?? 'enter';
+    if (cur === 'pop' || cur === 'hidden') {
+      e.preventDefault(); // repeat activation while popping/hidden: ignored, no second navigation
+      return;
+    }
+    // Never preventDefault here: the link opens exactly as a plain link would.
+    playPop();
+    if (reducedMotion) return; // sound only; the static arrangement stays put
+    clearTimers(sid);
+    set(sid, 'pop');
+    const hiddenFor = HIDDEN_MIN_MS + Math.random() * HIDDEN_JITTER_MS;
+    at(sid, POP_MS, () => set(sid, 'hidden'));
+    at(sid, hiddenFor, () => set(sid, 'regrow'));
+    at(sid, hiddenFor + REGROW_MS, () => set(sid, 'idle'));
+  };
+
+  const n = socials.length;
   return (
-    <div id={id} className="sbm" data-state={state} data-variant={MENU_VARIANT} role="group" aria-label="Aqua’s social links">
-      <div className="sb-ring">
-        {socials.map((s, i) => {
-          const [x, y] = offs[i % offs.length]!;
-          const size = SIZES[i % SIZES.length]! * (isMobile ? 0.92 : 1);
-          const vars = {
-            ['--bs' as string]: `${size}px`,
-            ['--x' as string]: `${x * k}px`,
-            ['--y' as string]: `${y * k}px`,
-            ['--i' as string]: i,
-            ['--bc' as string]: BRAND_TINT[s.id] ?? '#7fe2ff',
-          } as CSSProperties;
-          return (
-            <span key={s.id} className="sb-slot">
-              <a
-                href={s.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={s.label}
-                className="sb"
-                data-pop={phase[s.id]}
-                tabIndex={state === 'open' ? 0 : -1}
-                onClick={() => pop(s.id)}
-                style={vars}
-              >
-                <span className="sb-in" style={{ animationDelay: `${-i * 0.9}s` }}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d={BRAND_PATHS[s.id]} />
-                  </svg>
-                  <span className="sb-tip">{s.label}</span>
-                </span>
-              </a>
-              {phase[s.id] === 'pop' && <span className="sb-fx" aria-hidden="true" style={vars} />}
-            </span>
-          );
-        })}
-      </div>
+    <div
+      id={id}
+      className="sbm"
+      role="group"
+      aria-label="Aqua’s social links"
+      style={{ ['--orbit' as string]: path, ['--period' as string]: `${PERIOD_S}s` } as CSSProperties}
+    >
+      {socials.map((s, i) => {
+        const ph = phase[s.id] ?? 'enter';
+        const vars = {
+          ['--bs' as string]: `${SIZES[i % SIZES.length]}px`,
+          ['--i' as string]: i,
+          ['--bc' as string]: BRAND_TINT[s.id] ?? '#7fe2ff',
+          // evenly spread around the orbit, starting with three bubbles on the near side
+          ['--delay' as string]: `${-(0.05 + i / n) * PERIOD_S}s`,
+          // reduced motion: static arc along the near side
+          ['--rest' as string]: `${5 + i * (40 / Math.max(1, n - 1))}%`,
+        } as CSSProperties;
+        return (
+          <div key={s.id} className="so" style={vars}>
+            <a
+              href={s.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={s.label}
+              aria-disabled={ph === 'pop' || ph === 'hidden' ? true : undefined}
+              className="sb"
+              data-pop={ph}
+              onClick={activate(s.id)}
+              onAuxClick={(e) => {
+                if (e.button === 1) activate(s.id)(e); // middle-click opens a tab natively
+              }}
+              onAnimationEnd={(e) => {
+                if (e.target === e.currentTarget && e.animationName === 'sbIn') set(s.id, 'idle');
+              }}
+            >
+              <span className="sb-in">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={BRAND_PATHS[s.id]} />
+                </svg>
+                <span className="sb-tip">{s.label}</span>
+              </span>
+            </a>
+            {ph === 'pop' && <span className="sb-fx" aria-hidden="true" />}
+          </div>
+        );
+      })}
     </div>
   );
 }
