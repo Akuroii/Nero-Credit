@@ -51,7 +51,7 @@ export function CharacterOrb({ character, size, active, reducedMotion }: Charact
       </div>
 
       <div
-        className="absolute inset-0 rounded-full transition-all duration-500"
+        className="absolute inset-0 rounded-full transition-shadow duration-500"
         style={{
           boxShadow: active
             ? 'inset 0 0 0 1.5px rgba(255,255,255,0.55), inset 0 -6px 14px rgba(255,255,255,0.12), 0 0 26px rgba(255,255,255,0.18)'

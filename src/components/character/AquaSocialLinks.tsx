@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import type { SocialLink } from '../../data/characters';
 import { BRAND_PATHS, BRAND_TINT } from './BrandIcons';
 import { useBubblePopSound } from '../../hooks/useBubblePopSound';
+import { useTicker } from '../../lib/ticker';
 
 interface AquaSocialLinksProps {
   id: string;
@@ -17,9 +18,15 @@ interface AquaSocialLinksProps {
  * tilted ellipse (the Reef Frame idea, adapted so it never crosses her
  * curved name above or role badge below).
  *
- * - Movement is pure CSS (`offset-path` + two keyframe tracks in
- *   index.css): no per-frame JS. The far half of the orbit is smaller,
- *   dimmer and behind the orb; the near half is in front.
+ * - Movement is driven by the shared ticker (one rAF for the whole site):
+ *   each bubble sits at an ANGLE on a tilted ring, so the projected motion
+ *   is slow at the two ends and quick across the middle, exactly like a real
+ *   ring seen at an angle. Only `translate`/`scale`/`opacity` are written
+ *   (no layout, no style recalc of an offset-path). The far half of the ring
+ *   is smaller, dimmer and behind the orb; the near half is in front.
+ * - Hover/focus doesn't stop the ring dead: it eases to a halt in ~250 ms
+ *   (and eases back up when you leave), so a bubble is easy to hit and the
+ *   motion never lurches.
  * - Each bubble is a real <a>. A click pops THAT bubble only
  *   (idle -> pop -> hidden -> regrow -> idle) and plays the pop sound,
  *   while the browser navigates normally — nothing is prevented or
@@ -42,21 +49,64 @@ const REGROW_MS = 650;
 const HIDDEN_MIN_MS = 1400;
 const HIDDEN_JITTER_MS = 400;
 
-/** Closed ellipse as an SVG path, centred on the origin, rotated by `tilt`.
- *  Starts at the right end of the major axis and runs clockwise: through the
- *  bottom (near side), then back over the top (far side). */
-function orbitPath(rx: number, ry: number, tiltDeg: number) {
+const TAU = Math.PI * 2;
+
+/** Bubble centre on the ring at angle `th` (0 = right end, increasing through the near/bottom side). */
+function ringPoint(th: number, rx: number, ry: number, tiltDeg: number) {
   const t = (tiltDeg * Math.PI) / 180;
-  const f = (n: number) => n.toFixed(2);
-  const px = rx * Math.cos(t), py = rx * Math.sin(t);
-  return `path("M ${f(px)} ${f(py)} A ${f(rx)} ${f(ry)} ${tiltDeg} 0 1 ${f(-px)} ${f(-py)} A ${f(rx)} ${f(ry)} ${tiltDeg} 0 1 ${f(px)} ${f(py)} Z")`;
+  const x = rx * Math.cos(th), y = ry * Math.sin(th);
+  return { x: x * Math.cos(t) - y * Math.sin(t), y: x * Math.sin(t) + y * Math.cos(t), depth: Math.sin(th) };
 }
 
 export function AquaSocialLinks({ id, socials, orbSize, isMobile, reducedMotion }: AquaSocialLinksProps) {
   const k = orbSize / 140;
   const o = isMobile ? ORBIT.mobile : ORBIT.desktop;
-  const path = useMemo(() => orbitPath(o.rx * k, o.ry * k, o.tilt), [o.rx, o.ry, o.tilt, k]);
   const playPop = useBubblePopSound();
+  const n = socials.length;
+
+  // Everything the ticker reads lives in refs, so a re-render never restarts the orbit.
+  const rootEl = useRef<HTMLDivElement>(null);
+  const geo = useRef({ rx: o.rx * k, ry: o.ry * k, tilt: o.tilt });
+  geo.current = { rx: o.rx * k, ry: o.ry * k, tilt: o.tilt };
+  const motion = useRef({ angle: 0, speed: 1, hover: 0, focus: 0, near: [] as boolean[] });
+
+  const place = (nodes: HTMLElement[], angle: number, rest: boolean) => {
+    const g = geo.current, m = motion.current;
+    nodes.forEach((el, i) => {
+      const bs = SIZES[i % SIZES.length]!; // same value as --bs; never read layout in the frame loop
+      // rest: static arc along the near side (reduced motion); otherwise evenly spread, 3 on the near side to start
+      const th = rest ? TAU * ((5 + i * (40 / Math.max(1, n - 1))) / 100) : TAU * (0.05 + i / n) + angle;
+      const p = ringPoint(th, g.rx, g.ry, g.tilt);
+      const near = p.depth > 0;
+      const s = rest ? 1 : 0.87 + 0.17 * p.depth;
+      el.style.translate = `${(p.x - bs / 2).toFixed(2)}px ${(p.y - bs / 2).toFixed(2)}px`;
+      el.style.scale = s.toFixed(3);
+      el.style.opacity = (rest ? 1 : 0.75 + 0.25 * p.depth).toFixed(3);
+      if (m.near[i] !== near || rest) {
+        m.near[i] = near || rest;
+        el.style.zIndex = near || rest ? '2' : '0';
+        el.style.pointerEvents = near || rest ? 'auto' : 'none'; // a bubble hidden behind her never eats a click meant for her
+      }
+    });
+  };
+  const nodes = () => Array.from(rootEl.current?.querySelectorAll<HTMLElement>('.so') ?? []);
+
+  // Initial / geometry-change placement (also the whole story under reduced motion).
+  useLayoutEffect(() => {
+    place(nodes(), motion.current.angle, reducedMotion);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [o.rx, o.ry, o.tilt, k, reducedMotion, n]);
+
+  useTicker(
+    (_, dt) => {
+      const m = motion.current;
+      const target = m.hover > 0 || m.focus > 0 ? 0 : 1;
+      m.speed += (target - m.speed) * (1 - Math.exp(-dt * 9)); // ~250 ms ease to a stop / back up
+      m.angle = (m.angle + (TAU / PERIOD_S) * m.speed * dt) % TAU;
+      if (m.speed > 0.002) place(nodes(), m.angle, false);
+    },
+    { fps: 60, enabled: !reducedMotion },
+  );
 
   const [phase, setPhase] = useState<Record<string, Phase>>({});
   const timers = useRef(new Map<string, number[]>());
@@ -95,14 +145,13 @@ export function AquaSocialLinks({ id, socials, orbSize, isMobile, reducedMotion 
     at(sid, hiddenFor + REGROW_MS, () => set(sid, 'idle'));
   };
 
-  const n = socials.length;
   return (
     <div
       id={id}
+      ref={rootEl}
       className="sbm"
       role="group"
       aria-label="Aqua’s social links"
-      style={{ ['--orbit' as string]: path, ['--period' as string]: `${PERIOD_S}s` } as CSSProperties}
     >
       {socials.map((s, i) => {
         const ph = phase[s.id] ?? 'enter';
@@ -110,13 +159,17 @@ export function AquaSocialLinks({ id, socials, orbSize, isMobile, reducedMotion 
           ['--bs' as string]: `${SIZES[i % SIZES.length]}px`,
           ['--i' as string]: i,
           ['--bc' as string]: BRAND_TINT[s.id] ?? '#7fe2ff',
-          // evenly spread around the orbit, starting with three bubbles on the near side
-          ['--delay' as string]: `${-(0.05 + i / n) * PERIOD_S}s`,
-          // reduced motion: static arc along the near side
-          ['--rest' as string]: `${5 + i * (40 / Math.max(1, n - 1))}%`,
         } as CSSProperties;
         return (
-          <div key={s.id} className="so" style={vars}>
+          <div
+            key={s.id}
+            className="so"
+            style={vars}
+            onPointerEnter={() => { motion.current.hover++; }}
+            onPointerLeave={() => { motion.current.hover = Math.max(0, motion.current.hover - 1); }}
+            onFocus={() => { motion.current.focus++; }}
+            onBlur={() => { motion.current.focus = Math.max(0, motion.current.focus - 1); }}
+          >
             <a
               href={s.url}
               target="_blank"

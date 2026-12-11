@@ -11,6 +11,7 @@ interface EnergyContextValue {
   setActiveId: (id: CharacterId | null) => void;
   registerPosition: (id: CharacterId, point: Point) => void;
   getPosition: (id: CharacterId) => Point | undefined;
+  registerElement: (id: CharacterId, el: HTMLElement | null) => void;
 }
 
 const EnergyContext = createContext<EnergyContextValue | null>(null);
@@ -22,7 +23,20 @@ export function EnergyProvider({ children }: { children: ReactNode }) {
   const registerPosition = useCallback((id: CharacterId, point: Point) => {
     positions.current.set(id, point);
   }, []);
-  const getPosition = useCallback((id: CharacterId) => positions.current.get(id), []);
+  const elements = useRef(new Map<CharacterId, HTMLElement>());
+  const registerElement = useCallback((id: CharacterId, el: HTMLElement | null) => {
+    if (el) elements.current.set(id, el);
+    else elements.current.delete(id);
+  }, []);
+  // Live centre when the element is known (characters drift), else the last measured point.
+  const getPosition = useCallback((id: CharacterId) => {
+    const el = elements.current.get(id);
+    if (el) {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+    return positions.current.get(id);
+  }, []);
 
   // Safety net: if focus leaves the page entirely (tab switch, alt-tab)
   // while a character happens to be "active," the pointerleave that
@@ -42,7 +56,7 @@ export function EnergyProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <EnergyContext.Provider value={{ activeId, setActiveId, registerPosition, getPosition }}>
+    <EnergyContext.Provider value={{ activeId, setActiveId, registerPosition, getPosition, registerElement }}>
       {children}
     </EnergyContext.Provider>
   );

@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Character names: Manrope, self-hosted variable WOFF2 (latin subset, ~24 KB). */
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/Manrope-latin-wght.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: "Dynamo Shadow";
   src: url("/fonts/Dynamo_Shadow_Std_Regular.otf") format("opentype");
@@ -50,42 +59,20 @@ body {
   letter-spacing: 0.01em;
 }
 
-/* Character names get a thin dark halo ONLY while the Shoal intro is playing
-   (ShoalSystem sets data-shoal-intro on <html>): bright fish swim behind the
-   names then, and the halo keeps them legible. Normal look is unchanged. */
+/* Character names sit on a thin halo so they stay crisp over glow, bubbles and fish.
+   Default is dark; a character with a very dark accent supplies its own (inline stroke). */
 .name-halo {
-  stroke: transparent;
-  stroke-width: 2.4px;
+  stroke: rgba(4, 14, 22, 0.62);
+  stroke-width: 3.4px;
   stroke-linejoin: round;
   paint-order: stroke;
-  transition: stroke 0.6s ease;
 }
-html[data-shoal-intro] .name-halo { stroke: rgba(4, 14, 22, 0.6); }
+.name-halo[data-halo-custom] { stroke-width: 3.8px; }
+html[data-shoal-intro] .name-halo:not([data-halo-custom]) { stroke: rgba(4, 14, 22, 0.82); }
 
 /* Utility: GPU-friendly, no layout thrash */
 .will-transform {
   will-change: transform;
-}
-
-@keyframes floatIdle {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  25% {
-    transform: translate(calc(var(--float-amp, 10px) * 0.4), calc(var(--float-amp, 10px) * -1))
-      rotate(var(--float-rot, 1deg));
-  }
-  50% {
-    transform: translate(calc(var(--float-amp, 10px) * -0.3), calc(var(--float-amp, 10px) * -0.2))
-      rotate(0deg);
-  }
-  75% {
-    transform: translate(calc(var(--float-amp, 10px) * -0.6), calc(var(--float-amp, 10px) * 0.8))
-      rotate(calc(var(--float-rot, 1deg) * -1));
-  }
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
 }
 
 /* Top-left Discord link: slow idle breathing float on the artwork,
@@ -117,20 +104,14 @@ html[data-shoal-intro] .name-halo { stroke: rgba(4, 14, 22, 0.6); }
    required. Only ever mounted while a character is actively engaged;
    see EnergyField.tsx. */
 @keyframes energyTravel {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
+  0% { offset-distance: 0%; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes energyDraw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
 ::selection {
@@ -151,37 +132,13 @@ html[data-shoal-intro] .name-halo { stroke: rgba(4, 14, 22, 0.6); }
 }
 
 /* ---------- Aqua social orbit ----------
-   Bubbles ride a shallow, tilted ellipse around Aqua's orb. Pure CSS: the
-   path (--orbit) is computed once in AquaSocialLinks; two keyframe tracks
-   share one duration/delay so position and depth stay in lockstep:
-     soOrbit - offset-distance 0 -> 100% (right end -> near side -> left end
-               -> far side). Starts are staggered with negative delays.
-     soDepth - near half (0-50%) is bigger, brighter and in FRONT of the orb
-               (z 2); far half is smaller, dimmer, BEHIND it (z 0) and inert,
-               so a bubble hidden behind her never eats a click meant for her.
-   Hovering/focusing a bubble pauses the orbit; a focused bubble is always
-   brought forward. .sb is the visible shell (pop/regrow animate it);
-   .so only moves. */
+   Bubbles ride a shallow, tilted ring around Aqua's orb. Position, depth scale,
+   opacity and the near/far z-order are written by AquaSocialLinks from the shared
+   ticker (translate / scale / opacity only). A focused bubble is always brought
+   forward. .sb is the visible shell (pop/regrow animate it); .so only moves. */
 .sbm { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.so {
-  position: absolute; left: 0; top: 0; width: var(--bs); height: var(--bs);
-  offset-path: var(--orbit); offset-rotate: 0deg; offset-distance: var(--rest, 0%);
-  animation:
-    soOrbit var(--period, 44s) linear var(--delay, 0s) infinite,
-    soDepth var(--period, 44s) linear var(--delay, 0s) infinite;
-}
-.sbm:hover .so, .sbm:focus-within .so { animation-play-state: paused; }
+.so { position: absolute; left: 0; top: 0; width: var(--bs); height: var(--bs); will-change: translate, scale, opacity; }
 .so:focus-within { z-index: 3 !important; pointer-events: auto !important; opacity: 1 !important; scale: 1.04 !important; }
-@keyframes soOrbit { from { offset-distance: 0%; } to { offset-distance: 100%; } }
-@keyframes soDepth {
-  0%     { scale: 0.9;  opacity: 0.85; z-index: 2; pointer-events: auto; }
-  25%    { scale: 1.04; opacity: 1; }
-  49.9%  { scale: 0.9;  opacity: 0.85; z-index: 2; pointer-events: auto; }
-  50%    { scale: 0.9;  opacity: 0.85; z-index: 0; pointer-events: none; }
-  75%    { scale: 0.7;  opacity: 0.5; }
-  99.9%  { scale: 0.9;  opacity: 0.85; z-index: 0; pointer-events: none; }
-  100%   { scale: 0.9;  opacity: 0.85; z-index: 2; pointer-events: auto; }
-}
 
 .sb {
   position: relative; display: grid; place-items: center; width: 100%; height: 100%;
@@ -244,9 +201,8 @@ html[data-shoal-intro] .name-halo { stroke: rgba(4, 14, 22, 0.6); }
 @keyframes sbRing { from { transform: scale(0.8); opacity: 0.95; } to { transform: scale(1.75); opacity: 0; } }
 @keyframes sbDrops { from { transform: scale(0.45); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
 
-/* Reduced motion: static arc along the near side, no entrance/pop visuals. */
+/* Reduced motion: static arc along the near side (placed in JS), no entrance/pop visuals. */
 @media (prefers-reduced-motion: reduce) {
-  .so { animation: none; offset-distance: var(--rest, 0%); z-index: 2; pointer-events: auto; scale: 1; opacity: 1; }
   .sb[data-pop] { animation: none; }
   .sb-fx { display: none; }
 }

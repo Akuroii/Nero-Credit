@@ -28,10 +28,10 @@ export function NeroCore({ size }: NeroCoreProps) {
     >
       {/* deep luminous halo */}
       <span
-        className="absolute inset-[-30%] rounded-full blur-3xl transition-opacity duration-700 group-hover:opacity-90"
+        className="absolute inset-[-30%] rounded-full transition-opacity duration-700 group-hover:opacity-90"
         style={{
           background:
-            'radial-gradient(circle, rgba(143,214,255,0.55) 0%, rgba(183,155,255,0.35) 45%, transparent 75%)',
+            'radial-gradient(closest-side, rgba(143,214,255,0.55) 0%, rgba(183,155,255,0.35) 45%, transparent 100%)',
           opacity: 0.65,
         }}
       />
@@ -39,7 +39,7 @@ export function NeroCore({ size }: NeroCoreProps) {
       {/* portrait, circular-masked, ring-framed */}
       <span className="absolute inset-0 overflow-hidden rounded-full ring-1 ring-white/15 shadow-[0_0_60px_rgba(150,180,255,0.35)]">
         <img
-          src="/avatars/nero-sama-portrait.png"
+          src="/avatars/nero-sama-portrait.webp"
           alt="Nero Sama"
           draggable={false}
           className="h-full w-full scale-[1.12] object-cover transition-transform duration-700 group-hover:scale-[1.18]"

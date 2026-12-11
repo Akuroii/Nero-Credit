@@ -20,15 +20,17 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
   // Hovering Aqua's social bubbles calms her idle float so they are easy to hit.
   const [socialHover, setSocialHover] = useState(false);
   const hitRef = useRef<HTMLButtonElement>(null);
-  const { activeId, setActiveId, registerPosition } = useEnergy();
+  const { activeId, setActiveId, registerPosition, registerElement } = useEnergy();
   const isMobile = useIsMobile();
 
   const depthScale = 1 - character.depth * 0.26;
   const size = character.baseSize * SIZE_SCALE * depthScale;
   const hitSize = size * 1.32;
+  const namePx = isMobile ? 17 : 19;
+  const nameWidth = Math.max(150, Math.round(size * 1.18));
   const hasSocials = !!character.socials?.length;
 
-  const { springX, springY, floatStyle } = useCharacterMotion({
+  const { springX, springY, rotate } = useCharacterMotion({
     ref: hitRef,
     motionSeed: character.motionSeed,
     reducedMotion,
@@ -55,6 +57,11 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
   };
 
   useEffect(() => {
+    registerElement(character.id, hitRef.current);
+    return () => registerElement(character.id, null);
+  }, [character.id, registerElement]);
+
+  useEffect(() => {
     const measure = () => {
       if (!hitRef.current) return;
       const r = hitRef.current.getBoundingClientRect();
@@ -75,8 +82,14 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
         zIndex: Math.round((1 - character.depth) * 100),
       }}
     >
-      <motion.div style={{ x: springX, y: springY }}>
-        <div style={{ ...floatStyle, position: 'relative' }} className="float-layer">
+      <motion.div
+        style={{ x: springX, y: springY, rotate }}
+        // entrance: each one surfaces on its own beat, rather than the whole cast popping in together
+        initial={reducedMotion ? false : { opacity: 0, scale: 0.94 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.75, ease: [0.23, 1, 0.32, 1], delay: 0.1 + character.motionSeed * 0.6 }}
+      >
+        <div style={{ position: 'relative' }} className="float-layer">
           <button
             ref={hitRef}
             type="button"
@@ -92,12 +105,14 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
             onTouchEnd={deactivate}
             onTouchCancel={deactivate}
           >
-            <div style={{ width: size * 1.18, marginBottom: size * 0.035 }}>
+            <div style={{ marginBottom: size * 0.02 }}>
               <CurvedName
                 name={character.name}
                 color={character.accent}
                 active={visuallyActive}
-                fontScale={character.nameFontScale}
+                width={nameWidth}
+                fontPx={namePx}
+                halo={character.halo}
               />
             </div>
 
@@ -125,7 +140,7 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
             </div>
 
             <div className="mt-2">
-              <TitleReveal role={character.role} accent={character.accent} visible={visuallyActive} />
+              <TitleReveal role={character.role} accent={character.accent} visible={visuallyActive} plate={character.plate} />
             </div>
           </button>
           {hasSocials && (
