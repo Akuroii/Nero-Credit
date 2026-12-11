@@ -28,18 +28,26 @@ function dot(c: Pen, x: number, y: number, r: number) {
 }
 
 // Project a turning, scalloped hemisphere. Front and rear margins have opposite depth.
-function bell(c: Pen, t: number, charge: number) {
+function surface(a: number, u: number, spin: number, squeeze: number) {
+  const wave = cos(18 * (a + spin) + u * 0.6),
+    radius =
+      (100 - 19 * squeeze * u ** 3) *
+      sin(u * 1.62) *
+      (1 + 0.023 * wave * u * u);
+  return {
+    x: radius * cos(a),
+    y:
+      -(93 + 10 * squeeze) * cos(u * 1.57) +
+      sin(a) * radius * 0.19 +
+      u ** 6 * wave * 3.5 +
+      squeeze * 7 * u ** 4,
+  };
+}
+function bell(c: Pen, t: number, charge: number, squeeze: number) {
   const spin = t * 0.18;
-  function surface(a: number, u: number) {
-    const wave = cos(18 * (a + spin) + u * 0.6),
-      radius = 100 * sin(u * 1.62) * (1 + 0.023 * wave * u * u);
-    return {
-      x: radius * cos(a),
-      y: -93 * cos(u * 1.57) + sin(a) * radius * 0.19 + u ** 6 * wave * 3.5,
-    };
-  }
+  const project = (a: number, u: number) => surface(a, u, spin, squeeze);
   c.beginPath();
-  c.ellipse(0, 0, 99, 20, 0, 0, tau);
+  c.ellipse(0, 7 * squeeze, 99 - 19 * squeeze, 20 - 4 * squeeze, 0, 0, tau);
   c.fillStyle = '#661bf975';
   c.fill();
   stroke(c, '#cf9fff', 1);
@@ -61,33 +69,37 @@ function bell(c: Pen, t: number, charge: number) {
   }
   const shell = new Path2D();
   for (let i = 0; i <= 100; i++) {
-    const p = surface(PI, i / 100);
+    const p = project(PI, i / 100);
     shell.lineTo(p.x, p.y);
   }
   for (let i = 1; i <= 180; i++) {
-    const p = surface(PI - (i * PI) / 180, 1);
+    const p = project(PI - (i * PI) / 180, 1);
     shell.lineTo(p.x, p.y);
   }
   for (let i = 99; i >= 0; i--) {
-    const p = surface(0, i / 100);
+    const p = project(0, i / 100);
     shell.lineTo(p.x, p.y);
   }
-  const glass = c.createRadialGradient(0, 5, 0, 0, 5, 101);
-  ['#ffacff70', '#b325ff95', '#7023f2bc', '#9559ffde', '#e2dbff'].forEach(
+  c.save();
+  c.clip(shell);
+  // Stretch the lighting with the dome so the apex never clips to white.
+  c.save();
+  c.scale(1 - 0.12 * squeeze, 1 + 0.11 * squeeze);
+  const glass = c.createRadialGradient(0, 5, 0, 0, 5, 102);
+  ['#ffacff70', '#b325ff95', '#4916cfcb', '#9751ffee', '#c3edff'].forEach(
     (s, i) => glass.addColorStop([0, 0.46, 0.79, 0.94, 1][i], s),
   );
   c.fillStyle = glass;
-  c.fill(shell);
-  c.save();
-  c.clip(shell);
+  c.fillRect(-125, -110, 250, 150);
+  c.restore();
   light(c, -32, -69, 51, '#facaff9c');
-  light(c, 0, -7, 65, '#ffbaff99');
+  light(c, 0, -7, 65, '#ff96ec88');
   for (let i = 0; i < 144; i++) {
     const a = (i * tau) / 144 - spin;
     if (sin(a) < 0) continue;
     c.beginPath();
     for (let k = 0; k <= 32; k++) {
-      const p = surface(a + 0.035 * sin(k * 0.19), k / 32);
+      const p = project(a + 0.019 * sin(k * 0.19), k / 32);
       c.lineTo(p.x, p.y);
     }
     stroke(
@@ -97,10 +109,36 @@ function bell(c: Pen, t: number, charge: number) {
     );
   }
   c.globalCompositeOperation = 'lighter';
+  // Forking canals and beads follow the same surface coordinates as the rim.
+  for (let i = 0; i < 18; i++) {
+    const a = (i * tau) / 18 - spin;
+    if (sin(a) < 0) continue;
+    for (const side of [-1, 1]) {
+      c.beginPath();
+      for (let j = 0; j <= 26; j++) {
+        const u = j / 26,
+          p = project(
+            a + side * 0.158 * u * u + 0.012 * sin(12 * u),
+            0.53 + 0.47 * u,
+          );
+        c.lineTo(p.x, p.y);
+      }
+      stroke(c, '#8b80ff98', 0.65);
+    }
+  }
+  for (let i = 0; i <= 185; i++) {
+    const a = (PI * i) / 185,
+      p = project(a, 0.974 + 0.009 * sin(108 * (a + spin)));
+    c.fillStyle = i % 3 ? '#9bddffbd' : '#fbdbff';
+    dot(c, p.x, p.y, 0.48 + 0.5 * seed(i));
+  }
+  light(c, -55, -65, 31, '#74caff85');
+  light(c, 74, -26, 32, '#da54ff6a');
+
   for (let i = 1; i <= 1200; i++) {
     const a = seed(i) * tau - spin;
     if (sin(a) < 0) continue;
-    const p = surface(a, 1 - seed(i + 1300) ** 3 * 0.96);
+    const p = project(a, 1 - seed(i + 1300) ** 3 * 0.96);
     c.fillStyle = i % 5 ? '#bc8cff70' : '#f5eaffdf';
     dot(c, p.x, p.y, 0.18 + seed(i + 2700) ** 5 * 1.24);
   }
@@ -117,79 +155,153 @@ function bell(c: Pen, t: number, charge: number) {
       0,
       -22,
       115,
-      `#e6cbff${Math.floor(charge * 155)
+      `#e6cbff${Math.floor(charge * 82)
         .toString(16)
         .padStart(2, '0')}`,
     );
 }
 
-// Integrate the tangent along each filament so turns travel down its length without stretching.
-function strands(c: Pen, t: number, flow: number, squeeze: number) {
+// A chain of damped joints carries bell steering down the skirt. Distances are
+// fixed; the delayed bend, not the length, changes when the animal reverses.
+const joints = 80;
+function makeWake() {
+  const bends = new Float32Array(joints + 1);
+  return (speed: number, dt: number) => {
+    const steps = Math.ceil(dt * 120);
+    for (let s = 0; s < steps; s++) {
+      bends[0] = -1.22 * Math.tanh(speed / 2.75);
+      for (let j = 1; j <= joints; j++) {
+        const rate = 134 - (65 * j) / joints;
+        bends[j] +=
+          (bends[j - 1] - bends[j]) * (1 - Math.exp((-rate * dt) / steps));
+      }
+    }
+    return bends;
+  };
+}
+
+function strands(
+  c: Pen,
+  t: number,
+  bends: Float32Array,
+  tilt: number,
+  squeeze: number,
+  charge: number,
+) {
   c.globalCompositeOperation = 'lighter';
+  const edge = new Float32Array(2 * (joints + 1));
   for (let i = 0; i < 40; i++) {
     const arm = i >= 32,
-      a = i * 2.4 - t * 0.18,
-      phase = i * 1.72;
-    let x = cos(a) * (arm ? 28 : 94) * (1 - squeeze * 0.17),
-      y = sin(a) * 16 - 6;
-    const length = (arm ? 205 : 340) * (0.6 + 0.4 * seed(i + 1));
-    const dye = c.createLinearGradient(0, y, 0, y + length);
-    dye.addColorStop(0, '#c898ffb0');
-    dye.addColorStop(0.55, i % 2 ? '#a155ff95' : '#db78ffc2');
-    dye.addColorStop(1, '#997eff00');
-    const edge = [];
+      phase = i * 2.4,
+      a = phase - t * 0.18;
+    const root = surface(a, 1, t * 0.18, squeeze);
+    let x = arm ? 30 * cos(a) : root.x * 0.985,
+      y = arm ? -12 : root.y - 1;
+    const startX = x,
+      startY = y;
+    const length = (arm ? 225 : 351) * (0.64 + 0.36 * seed(i + 1));
+    const depth = 0.73 + 0.27 * sin(a);
+    const width = arm ? 8.2 : 0.51 + seed(i + 17) * 0.46;
+    const travel = (t * 0.36 + seed(75 + i)) % 1;
+    let pulseX = x,
+      pulseY = y;
     c.beginPath();
-    for (let k = 0; k <= 100; k++) {
-      const u = k / 100,
-        angle =
-          flow * (1 - Math.exp(-u * 5)) +
-          0.32 * sin(7 * u - t * 1.6) +
-          0.24 * sin(11 * u - t * 2 + phase) +
-          0.13 * cos(a) +
-          (arm ? 0.38 * sin(u * 23 + phase - t * 2) : 0);
-      x += sin(angle) * length * 0.01;
-      y += cos(angle) * length * 0.01;
-      const w =
-        (1 - u ** 1.5) *
-        (arm
-          ? 5 + 3 * sin(u * 27 + phase - t) + 1.6 * cos(u * 101 + phase)
-          : 0.38 + seed(i + 17) * 0.58);
-      c.lineTo(x - w, y);
-      edge.push(x + w, y);
+    for (let k = 0; k <= joints; k++) {
+      const u = k / joints,
+        flex = 1 - Math.exp(-u * 5);
+      const steer = bends[Math.round((k * length) / 351)];
+      const angle =
+        flex * (steer + tilt) +
+        0.21 * sin(8 * u - t * 1.85) +
+        0.22 * sin(12 * u - t * 1.4 + phase) +
+        cos(a) * (0.16 + 0.28 * squeeze * (1 - u)) +
+        (arm ? 0.42 * sin(19 * u + phase - t * 2) : 0);
+      const nx = cos(angle),
+        ny = sin(angle);
+      if (k) {
+        x += (ny * length) / joints;
+        y += (nx * length) / joints;
+      }
+      const fold = arm
+        ? 0.8 +
+          0.38 * cos(u * 24 + phase - t * 2) +
+          0.24 * sin(u * 116 + phase - t * 3)
+        : 1;
+      const w = width * fold * (1 - u ** 1.6);
+      c.lineTo(x - w * nx, y + w * ny);
+      edge[2 * k] = x + w * nx;
+      edge[2 * k + 1] = y - w * ny;
+      if (k === Math.round(travel * joints)) {
+        pulseX = x;
+        pulseY = y;
+      }
     }
-    if (arm) {
-      c.globalAlpha = 0.48;
-      stroke(c, dye, 0.9);
-      c.globalAlpha = 0.26;
-    }
-    for (let j = edge.length - 2; j >= 0; j -= 2)
-      c.lineTo(edge[j], edge[j + 1]);
+    const dye = c.createLinearGradient(startX, startY, x, y);
+    dye.addColorStop(0, '#edbcffbb');
+    dye.addColorStop(0.4, i % 2 ? '#945bffbc' : '#f171ffaa');
+    dye.addColorStop(0.82, '#639eff90');
+    dye.addColorStop(1, '#816fff00');
+    c.globalAlpha = depth * (arm ? 0.82 : 0.45);
+    stroke(c, dye, arm ? 0.94 : 0.35);
+    for (let k = joints; k >= 0; k--) c.lineTo(edge[2 * k], edge[2 * k + 1]);
+    c.globalAlpha = depth * (arm ? 0.43 : 0.92);
     c.fillStyle = dye;
     c.fill();
-    c.globalAlpha = 1;
+    c.globalAlpha = sin(travel * PI) * depth * (0.5 + 0.5 * charge);
+    light(c, pulseX, pulseY, 6, '#775affaa');
+    c.fillStyle = '#eafaff';
+    dot(c, pulseX, pulseY, 0.9 + charge * 0.55);
   }
+  c.globalAlpha = 1;
   c.globalCompositeOperation = 'source-over';
 }
+const strikeDuration = 0.42;
 function arc(c: Pen, x: number, y: number, tx: number, ty: number, t: number) {
   c.save();
   c.globalCompositeOperation = 'lighter';
   c.lineJoin = 'round';
-  for (let b = 0; b < 3; b++) {
-    c.beginPath();
-    c.moveTo(x, y);
-    for (let j = 1; j <= 24; j++) {
-      const u = j / 24,
-        noise = Math.floor(t * 21) * 113 + j + b * 47;
-      const offset = sin(u * PI) * (b ? 32 : 17);
-      c.lineTo(
-        x + (tx - x) * u + offset * (seed(noise) - 0.5),
-        y + (ty - y) * u + offset * (seed(noise + 25) - 0.5),
-      );
+  // Displace the bolt normal to its axis, keeping both endpoints fixed.
+  const heading = Math.atan2(ty - y, tx - x),
+    nx = -sin(heading),
+    ny = cos(heading);
+  const frame = Math.floor(t * 19) * 113;
+  const reach = Math.min(1, Math.hypot(tx - x, ty - y) / 100);
+  c.beginPath();
+  c.moveTo(x, y);
+  for (let j = 1; j <= 28; j++) {
+    const u = j / 28;
+    const kink =
+      (seed(frame + j) - 0.5) * 14 +
+      12 * sin(11 * u + frame) +
+      6 * sin(23 * u + frame);
+    const bend = kink * sin(PI * u) * reach;
+    const bx = x + (tx - x) * u + nx * bend,
+      by = y + (ty - y) * u + ny * bend;
+    c.lineTo(bx, by);
+    if (j % 5 === 0) {
+      const side = j % 2 ? 1 : -1;
+      for (let k = 1; k <= 7; k++) {
+        const spread = side * (k * 3 + seed(frame + j + k) * 7) * reach;
+        c.lineTo(bx + nx * spread + ny * k * 2, by + ny * spread - nx * k * 2);
+      }
+      c.moveTo(bx, by);
     }
-    stroke(c, '#7740ff45', b ? 3 : 10);
-    stroke(c, '#69bfff80', b ? 1 : 4);
-    stroke(c, '#eeffff', b ? 0.55 : 1.65);
   }
+  stroke(c, '#6531ff36', 12);
+  stroke(c, '#629dff87', 3.6);
+  stroke(c, '#e6ffff', 1.1);
+  const age = 1 - t / strikeDuration;
+  for (let i = 0; i < 21; i++) {
+    const a = i * 2.4,
+      dist = (18 + seed(i) * 55) * Math.sqrt(age);
+    c.beginPath();
+    c.moveTo(tx + dist * cos(a), ty + dist * sin(a));
+    c.lineTo(tx + dist * 0.83 * cos(a), ty + dist * 0.83 * sin(a));
+    stroke(c, '#c6efffbe', 1.4 * (1 - age));
+  }
+  c.beginPath();
+  c.arc(tx, ty, 50 * age, 0, tau);
+  stroke(c, '#96deff7c', 1.6 * (1 - age));
   light(c, tx, ty, 42, '#609affad');
   light(c, tx, ty, 12, '#ffffff');
   c.restore();
@@ -209,7 +321,7 @@ export default function ElectricJelly() {
       vx = 0,
       vy = 0,
       tilt = 0,
-      flow = 0,
+      wake = makeWake(),
       t = 0,
       phase = 0,
       charge = 0,
@@ -228,20 +340,18 @@ export default function ElectricJelly() {
       const dx = targetX - x,
         dy = targetY - y,
         distance = Math.hypot(dx, dy);
-      phase = (phase + dt * (0.49 + 0.45 * Math.min(1, distance / r))) % 1;
+      phase = (phase + dt * (0.46 + 0.5 * Math.min(1, distance / r))) % 1;
       const squeeze = sin(Math.min(1, phase / 0.84) ** 0.65 * PI) ** 2;
       // Short jet followed by drag and a longer elastic recovery.
       const force = (pointer ? 16 : 3) * (1 + 1.45 * squeeze),
         drag = Math.exp(-(pointer ? 7 : 3) * dt);
       vx = (vx + dx * force * dt) * drag;
-      vy = (vy + (dy * force - r * 2 * squeeze) * dt) * drag;
+      vy = (vy + (dy * force - r * 3.8 * squeeze) * dt) * drag;
       x = Math.max(r, Math.min(w - r, x + vx * dt));
       y = Math.max(r, Math.min(h - r, y + vy * dt));
       tilt +=
-        (0.6 * Math.tanh(vx / (r * 2)) + 0.1 * sin(t) - tilt) *
+        (0.76 * Math.tanh(vx / (r * 2)) + 0.1 * sin(t) - tilt) *
         (1 - Math.exp(-5 * dt));
-      flow +=
-        (-0.9 * Math.tanh(vx / (r * 1.7)) - flow) * (1 - Math.exp(-2.6 * dt));
       const gap = pointer ? Math.hypot(pointer.x - x, pointer.y - y) : Infinity;
       charge +=
         (Math.max(0, Math.min(1, 2.45 - gap / r)) - charge) *
@@ -249,9 +359,9 @@ export default function ElectricJelly() {
       cooldown -= dt;
       burst -= dt;
       if (gap < r * 1.76 && cooldown <= 0) {
-        burst = 0.38;
+        burst = strikeDuration;
         cooldown = 1.44;
-        vy -= r * 0.77;
+        vy -= r * 1.1;
       }
       c.clearRect(0, 0, w, h);
       for (let i = 1; i <= 300; i++) {
@@ -269,22 +379,19 @@ export default function ElectricJelly() {
       c.rotate(tilt);
       light(c, 0, -10, 252, '#7330fa66');
       light(c, 0, 106, 188, '#5f1ac544');
-      strands(c, t, flow, squeeze);
-      c.save();
-      c.scale(1 - 0.17 * squeeze, 1 + 0.11 * squeeze);
-      bell(c, t, charge);
-      c.restore();
+      strands(c, t, wake(vx / r, dt), tilt, squeeze, charge);
+      bell(c, t, charge, squeeze);
       if (pointer && burst > 0 && gap < r * 2.3) {
         const px = ((pointer.x - x) * 100) / r,
           py = ((pointer.y - y) * 100) / r;
         c.globalAlpha = Math.min(1, burst * 7);
         arc(
           c,
-          px > 0 ? -36 : 36,
+          -35,
           7,
           px * cos(tilt) + py * sin(tilt),
           py * cos(tilt) - px * sin(tilt),
-          t,
+          burst,
         );
       }
       c.restore();
@@ -300,12 +407,20 @@ export default function ElectricJelly() {
       x = w / 2;
       y = h * 0.33;
       vx = vy = 0;
+      wake = makeWake();
       draw(0);
     }
     function move(e: PointerEvent) {
+      clearTimeout(release);
       if (!reduced) pointer = { x: e.clientX, y: e.clientY };
     }
+    let release = 0;
+    function leave(e: PointerEvent) {
+      if (e.pointerType === 'touch') release = window.setTimeout(reset, 1300);
+      else reset();
+    }
     function reset() {
+      clearTimeout(release);
       pointer = null;
       burst = 0;
       cooldown = 0;
@@ -317,14 +432,15 @@ export default function ElectricJelly() {
     window.addEventListener('resize', resize);
     canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerdown', move);
-    canvas.addEventListener('pointerleave', reset);
+    canvas.addEventListener('pointerleave', leave);
     window.addEventListener('blur', reset);
     return () => {
       stop?.();
+      clearTimeout(release);
       window.removeEventListener('resize', resize);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerdown', move);
-      canvas.removeEventListener('pointerleave', reset);
+      canvas.removeEventListener('pointerleave', leave);
       window.removeEventListener('blur', reset);
     };
   }, [reduced]);
