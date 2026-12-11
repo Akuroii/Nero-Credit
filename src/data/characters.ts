@@ -7,7 +7,7 @@
  *
  * RELATIONSHIP STRUCTURE (source of truth, do not infer extra edges):
  *   Aqua  → Akuroi
- *   Akuroi → Shizuka, Shadow, Snow                       (Akuroi is the hub)
+ *   Akuroi → Shizuka, Shadow, Snow, Rio                  (Akuroi is the hub)
  * Zah and Nozomi are `hidden` (kept recoverable, not rendered, and no
  * longer linked from Aqua). Joe Fadl and GetTheMoon were removed.
  * Each character's `connections` is populated symmetrically (both
@@ -34,6 +34,7 @@ export const SIZE_SCALE = 1.1;
 
 export type CharacterId =
   | 'akuroi'
+  | 'rio'
   | 'aqua'
   | 'zah'
   | 'nozomi'
@@ -66,10 +67,12 @@ export interface Character {
   motionSeed: number;
   accent: string;
   orbHue: number;
-  /** Optional per-character multiplier on the curved-name text size.
-   *  Defaults to 1 when omitted — used sparingly for names that read
-   *  a little small at their orb's given size. */
-  nameFontScale?: number;
+  /** Name halo colour. Defaults to a dark halo; a very dark accent needs a light one to stay readable. */
+  halo?: string;
+  /** Role badge on a light plate (accent text on pale), for accents too dark to read on the water. */
+  plate?: boolean;
+  /** Energy-dot colour when the accent is too dark to see travelling on the water (defaults to accent). */
+  energy?: string;
   /** Only Aqua has this. */
   socials?: SocialLink[];
   /** Kept in the data (and recoverable) but not rendered in the scene. */
@@ -81,9 +84,9 @@ const allCharacters: Character[] = [
     id: 'aqua',
     name: 'Aqua',
     role: "Nero's Father",
-    avatar: '/avatars/Aqua_Head.png',
+    avatar: '/avatars/Aqua_Head.webp',
     position: { x: 28, y: 24 },
-    mobilePosition: { x: 40, y: 33.3 },
+    mobilePosition: { x: 40, y: 29.4 },
     depth: 0,
     baseSize: 140,
     displayScale: 1.0,
@@ -103,13 +106,13 @@ const allCharacters: Character[] = [
     id: 'akuroi',
     name: 'Akuroi',
     role: 'Developer',
-    avatar: '/avatars/Akuroi_Head.png',
+    avatar: '/avatars/Akuroi_Head.webp',
     position: { x: 72, y: 22 },
-    mobilePosition: { x: 68, y: 48 },
+    mobilePosition: { x: 68, y: 41.5 },
     depth: 0.02,
     baseSize: 140,
     displayScale: 1.0,
-    connections: ['aqua', 'shizuka', 'shadow', 'snow'],
+    connections: ['aqua', 'shizuka', 'shadow', 'snow', 'rio'],
     motionSeed: 0.12,
     accent: '#c9a6ff',
     orbHue: 255,
@@ -118,9 +121,9 @@ const allCharacters: Character[] = [
     id: 'snow',
     name: 'Snow',
     role: 'Assistant',
-    avatar: '/avatars/Snow_Head.png',
-    position: { x: 15, y: 60 },
-    mobilePosition: { x: 32, y: 61.4 },
+    avatar: '/avatars/Snow_Head.webp',
+    position: { x: 14, y: 58 },
+    mobilePosition: { x: 32, y: 53.6 },
     depth: 0.18,
     baseSize: 124,
     displayScale: 1.1,
@@ -128,15 +131,14 @@ const allCharacters: Character[] = [
     motionSeed: 0.42,
     accent: '#b28fff',
     orbHue: 270,
-    nameFontScale: 1.15,
   },
   {
     id: 'shadow',
     name: 'Shadow',
     role: 'Assistant',
-    avatar: '/avatars/Shadow_Head.png',
-    position: { x: 50, y: 74 },
-    mobilePosition: { x: 68, y: 75.1 },
+    avatar: '/avatars/Shadow_Head.webp',
+    position: { x: 38, y: 76 },
+    mobilePosition: { x: 68, y: 65.7 },
     depth: 0.15,
     baseSize: 126,
     displayScale: 1.14,
@@ -144,15 +146,14 @@ const allCharacters: Character[] = [
     motionSeed: 0.74,
     accent: '#ff8fae',
     orbHue: 330,
-    nameFontScale: 1.15,
   },
   {
     id: 'shizuka',
     name: 'Shizuka',
     role: 'Assistant',
-    avatar: '/avatars/Shizuka_Head.png',
-    position: { x: 85, y: 60 },
-    mobilePosition: { x: 32, y: 88.7 },
+    avatar: '/avatars/Shizuka_Head.webp',
+    position: { x: 86, y: 58 },
+    mobilePosition: { x: 68, y: 89.9 },
     depth: 0.18,
     baseSize: 116,
     displayScale: 1.5,
@@ -160,7 +161,26 @@ const allCharacters: Character[] = [
     motionSeed: 0.89,
     accent: '#dfe6ff',
     orbHue: 200,
-    nameFontScale: 1.15,
+  },
+  {
+    id: 'rio',
+    name: 'Rio',
+    role: 'Assistant',
+    avatar: '/avatars/Rio_Head.webp',
+    position: { x: 62, y: 76 },
+    mobilePosition: { x: 32, y: 77.8 },
+    depth: 0.16,
+    baseSize: 124,
+    displayScale: 1.0,
+    connections: ['akuroi'],
+    motionSeed: 0.23,
+    accent: '#2B10D9',
+    orbHue: 300,
+    // #2B10D9 is ~1.6:1 against the deep water, so the accent stays exact and
+    // gets help instead: a light name halo, a light role plate, a lighter energy dot.
+    halo: 'rgba(236,240,255,0.95)',
+    plate: true,
+    energy: '#8f7dff',
   },
   {
     id: 'nozomi',
@@ -176,7 +196,6 @@ const allCharacters: Character[] = [
     motionSeed: 0.66,
     accent: '#00DFBF',
     orbHue: 235,
-    nameFontScale: 1.15,
     hidden: true,
   },
   {
@@ -193,7 +212,6 @@ const allCharacters: Character[] = [
     motionSeed: 0.57,
     accent: '#8fb8ff',
     orbHue: 195,
-    nameFontScale: 1.15,
     hidden: true,
   },
 ];

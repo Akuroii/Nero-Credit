@@ -63,22 +63,13 @@ export function EnergyField({ reducedMotion }: EnergyFieldProps) {
         if (!to || !target) return null;
         const seed = pairSeed(activeId, targetId);
         const { d } = buildPath(from.x, from.y, to.x, to.y, seed);
-        return { id: `${activeId}-${targetId}`, d, accent: target.accent };
+        return { id: `${activeId}-${targetId}`, d, accent: target.energy ?? target.accent, seed };
       })
       .filter((v): v is NonNullable<typeof v> => v !== null);
   })();
 
   return (
     <svg className="pointer-events-none fixed inset-0 z-40 h-full w-full" aria-hidden="true">
-      <defs>
-        <filter id="energy-glow" x="-60%" y="-60%" width="220%" height="220%">
-          <feGaussianBlur stdDeviation="2.4" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
       <AnimatePresence>
         {links.map((link) => (
           <motion.g
@@ -88,20 +79,37 @@ export function EnergyField({ reducedMotion }: EnergyFieldProps) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
           >
-            {/* faint guiding path, barely visible — the traveling dot carries the effect */}
-            <path d={link.d} fill="none" stroke={link.accent} strokeWidth={1} strokeOpacity={0.14} />
-            {[0, 0.65].map((delay) => (
-              <circle
-                key={delay}
-                r={3.5}
-                fill={link.accent}
-                filter="url(#energy-glow)"
+            <defs>
+              {/* a cheap radial glow instead of an SVG blur filter per dot */}
+              <radialGradient id={`eg-${link.id}`}>
+                <stop offset="0" stopColor={link.accent} stopOpacity="0.95" />
+                <stop offset="0.35" stopColor={link.accent} stopOpacity="0.45" />
+                <stop offset="1" stopColor={link.accent} stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            {/* the line is drawn from the active character toward the other once, then the dots carry the effect */}
+            <path
+              d={link.d}
+              fill="none"
+              stroke={link.accent}
+              strokeWidth={1}
+              strokeOpacity={0.2}
+              pathLength={1}
+              style={{ strokeDasharray: 1, animation: 'energyDraw 0.55s cubic-bezier(0.23, 1, 0.32, 1) both' }}
+            />
+            {[0, 0.55].map((phase) => (
+              <g
+                key={phase}
                 style={{
                   offsetPath: `path("${link.d}")`,
-                  animation: `energyTravel 1.3s linear infinite`,
-                  animationDelay: `${delay}s`,
+                  // each link breathes at its own pace, so five lines never pulse in lockstep
+                  animation: `energyTravel ${(1.15 + link.seed * 0.7).toFixed(2)}s cubic-bezier(0.4, 0.1, 0.5, 0.9) infinite`,
+                  animationDelay: `${(phase * (1.15 + link.seed * 0.7)).toFixed(2)}s`,
                 }}
-              />
+              >
+                <circle r={7} fill={`url(#eg-${link.id})`} />
+                <circle r={2.2} fill={link.accent} />
+              </g>
             ))}
           </motion.g>
         ))}

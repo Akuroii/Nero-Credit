@@ -28,6 +28,7 @@ export function DiscordLink() {
       href={DISCORD_URL}
       target="_blank"
       rel="noreferrer"
+      data-jf-avoid
       aria-label="Join our Discord"
       className="fixed left-4 top-4 z-30 flex flex-col items-center outline-none sm:left-6 sm:top-6"
       onMouseEnter={() => setHovered(true)}
@@ -46,17 +47,17 @@ export function DiscordLink() {
             brightens further on hover/focus */}
         <span
           aria-hidden="true"
-          className="absolute inset-[-35%] rounded-full blur-2xl transition-opacity duration-500"
+          className="absolute inset-[-35%] rounded-full transition-opacity duration-500"
           style={{
             background:
-              'radial-gradient(circle, rgba(114,137,218,0.55) 0%, rgba(127,226,255,0.28) 55%, transparent 75%)',
+              'radial-gradient(closest-side, rgba(114,137,218,0.55) 0%, rgba(127,226,255,0.28) 55%, transparent 100%)',
             opacity: hovered ? 0.9 : 0.45,
             animation: reducedMotion ? 'none' : 'discordGlowPulse 6.5s ease-in-out infinite',
           }}
         />
 
         <img
-          src="/social/discord-cat.png"
+          src="/social/discord-cat.webp"
           alt=""
           draggable={false}
           className="relative w-full select-none transition-transform duration-500 ease-out"

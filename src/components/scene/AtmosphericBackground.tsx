@@ -10,7 +10,7 @@ import { JellyfishSwarm } from './JellyfishSwarm';
  * vignette and grain. Replaced: the diagonal streak "caustics" (they
  * read as rain/meteors) with soft tiled caustics + slow light shafts.
  * Added, sparingly: marine snow, faint kelp silhouettes, and a few
- * jellyfish far behind the characters.
+ * creatures far behind the characters (a single canvas).
  */
 
 interface Bubble { id: number; x: number; size: number; duration: number; delay: number; opacity: number; wobble: number }
@@ -66,15 +66,15 @@ export function AtmosphericBackground() {
 
       {/* original drifting glow fields, kept */}
       <div
-        className="absolute -left-1/4 top-[-8%] h-[68vh] w-[68vh] rounded-full opacity-[0.14] blur-[120px]"
+        className="absolute -left-1/4 top-[-8%] h-[68vh] w-[68vh] rounded-full opacity-[0.14]"
         style={{ background: 'radial-gradient(circle, var(--glow-cyan) 0%, transparent 70%)', animation: anim('driftA 50s ease-in-out infinite') }}
       />
       <div
-        className="absolute right-[-15%] top-[22%] h-[58vh] w-[58vh] rounded-full opacity-[0.12] blur-[130px]"
+        className="absolute right-[-15%] top-[22%] h-[58vh] w-[58vh] rounded-full opacity-[0.12]"
         style={{ background: 'radial-gradient(circle, var(--glow-teal) 0%, transparent 70%)', animation: anim('driftB 58s ease-in-out infinite') }}
       />
       <div
-        className="absolute bottom-[-18%] left-[22%] h-[52vh] w-[52vh] rounded-full opacity-[0.1] blur-[110px]"
+        className="absolute bottom-[-18%] left-[22%] h-[52vh] w-[52vh] rounded-full opacity-[0.1]"
         style={{ background: 'radial-gradient(circle, var(--glow-violet) 0%, transparent 70%)', animation: anim('driftC 64s ease-in-out infinite') }}
       />
 
@@ -91,8 +91,8 @@ export function AtmosphericBackground() {
           style={{
             left: s.l, top: '-10%', width: s.w, height: '85%',
             background: 'linear-gradient(180deg, rgba(210,250,255,0.85), transparent 85%)',
-            opacity: s.o, filter: 'blur(14px)', transformOrigin: '50% 0',
-            transform: 'rotate(11deg)', mixBlendMode: 'screen',
+            opacity: s.o, transformOrigin: '50% 0',
+            transform: 'rotate(11deg)', maskImage: 'linear-gradient(90deg, transparent, #000 45%, #000 55%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 45%, #000 55%, transparent)',
             animation: anim(`tideSway ${s.d}s ease-in-out ${s.dl}s infinite alternate`),
           }}
         />
@@ -100,7 +100,7 @@ export function AtmosphericBackground() {
 
       {/* soft tiled caustics, strongest near the surface */}
       <div
-        className="absolute opacity-[0.07] mix-blend-screen"
+        className="absolute opacity-[0.07]"
         style={{
           inset: -200,
           backgroundImage:
@@ -128,7 +128,7 @@ export function AtmosphericBackground() {
         })}
       </svg>
 
-      {/* jellyfish: they travel (see JellyfishSwarm), always behind the characters */}
+      {/* the animals: one canvas, one loop (see JellyfishSwarm), always behind the characters */}
       <JellyfishSwarm isMobile={isMobile} reducedMotion={reducedMotion} />
 
       {/* vignette to keep focus centred */}
@@ -136,7 +136,7 @@ export function AtmosphericBackground() {
 
       {/* grain */}
       <div
-        className="absolute inset-0 opacity-[0.03] mix-blend-overlay"
+        className="absolute inset-0 opacity-[0.03]"
         style={{
           backgroundImage:
             "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
@@ -150,7 +150,7 @@ export function AtmosphericBackground() {
           className="absolute rounded-full"
           style={{
             left: `${d.x}%`, top: `${d.y}%`, width: d.size, height: d.size,
-            background: '#dff', opacity: d.opacity, filter: 'blur(0.5px)',
+            background: '#dff', opacity: d.opacity,
             animation: anim(`tideSnow ${d.duration}s linear ${d.delay}s infinite`),
           }}
         />
@@ -186,12 +186,6 @@ export function AtmosphericBackground() {
           90% { opacity: 0.6; }
           100% { transform: translate(0, -110vh); opacity: 0; }
         }
-        .jf { position: relative; }
-        .jf-bell { transform-box: fill-box; transform-origin: 50% 12%; }
-        .jf-drag { transform-box: fill-box; transform-origin: 50% 0; }
-        .jf-t, .jf-a { transform-box: fill-box; transform-origin: 50% 0; animation: jfSway 4s ease-in-out infinite alternate; }
-        @keyframes jfSway { from{transform:rotate(-5deg) skewX(-3deg)} to{transform:rotate(5deg) skewX(3deg)} }
-        @media (prefers-reduced-motion: reduce) { .jf-t, .jf-a { animation: none !important; } }
       `}</style>
     </div>
   );
