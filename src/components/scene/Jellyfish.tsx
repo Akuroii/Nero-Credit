@@ -412,28 +412,50 @@ export function drawJelly(ctx: CanvasRenderingContext2D, j: Jelly) {
   drawBell(ctx, j);
 }
 
-/* ---------------- the pixel-art jellyfish (supplied GIF, frame-for-frame) ---------------- */
-export const PIXEL = { frames: 7, fw: 204, fh: 222, frameMs: 100, src: '/creatures/pixel-jelly.webp' } as const;
-const PIXEL_PERIOD = (PIXEL.frames * PIXEL.frameMs) / 1000; // 0.7 s, exactly as the GIF plays
+/* ---------------- sprite creatures (supplied GIFs, kept frame-for-frame) ---------------- */
+/** A sheet of equally sized frames read left→right, top→bottom, each held for its own duration. */
+export interface SpriteSpec {
+  src: string;
+  cols: number;
+  frames: number;
+  fw: number;
+  fh: number;
+  /** per-frame hold, ms (the GIF's own timing) */
+  ms: readonly number[];
+  /** where the body pivots, as a fraction of the frame height from its top */
+  anchor: number;
+}
+
+/** The pixel-art jellyfish: 7 frames x 100 ms. */
+export const PIXEL: SpriteSpec = { src: '/creatures/pixel-jelly.webp', cols: 7, frames: 7, fw: 204, fh: 222, ms: [100, 100, 100, 100, 100, 100, 100], anchor: 0.45 };
+/** The blue/green "jam" jellyfish: 35 frames, 30 ms each (a few held longer). */
+export const JAM: SpriteSpec = {
+  src: '/creatures/jellyfish-jam.webp', cols: 7, frames: 35, fw: 254, fh: 228,
+  ms: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 60, 30, 30, 30, 30, 40, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  anchor: 0.4,
+};
+const loopMs = (sp: SpriteSpec) => sp.ms.reduce((a, b) => a + b, 0);
 
 export interface Pixel {
+  spec: SpriteSpec;
   x: number; y: number; vx: number; vy: number; th: number; om: number;
   w: number; alpha: number; clock: number; cyc: number; gain: number; acc: number;
   box: { x: number; y: number; r: number } | null;
   mood: Mood;
 }
 
-export function createPixel(w: number, alpha: number, x: number, y: number): Pixel {
-  return { x, y, vx: 0, vy: 0, th: 0, om: 0, w, alpha, clock: Math.random() * 10, cyc: -1, gain: 1, acc: 0, box: null, mood: { a0: 0.9, f1: 0.07, f2: 0.031, p1: rand(0, TAU), p2: rand(0, TAU) } };
+export function createPixel(spec: SpriteSpec, w: number, alpha: number, x: number, y: number): Pixel {
+  return { spec, x, y, vx: 0, vy: 0, th: 0, om: 0, w, alpha, clock: Math.random() * 10, cyc: -1, gain: 1, acc: 0, box: null, mood: { a0: 0.9, f1: 0.07, f2: 0.031, p1: rand(0, TAU), p2: rand(0, TAU) } };
 }
 
 export function stepPixel(p: Pixel, dt: number, env: Env) {
+  const period = loopMs(p.spec) / 1000; // one beat of the sprite, exactly as the GIF plays
   p.acc += dt;
   let guard = 0;
   while (p.acc >= STEP && guard++ < 4) {
     p.acc -= STEP;
     p.clock += STEP;
-    const u = (p.clock % PIXEL_PERIOD) / PIXEL_PERIOD, cyc = Math.floor(p.clock / PIXEL_PERIOD);
+    const u = (p.clock % period) / period, cyc = Math.floor(p.clock / period);
     if (cyc !== p.cyc) { // a new beat of the sprite; now and then it skips the push and glides
       p.cyc = cyc;
       p.gain = Math.random() < 0.22 ? 0 : rand(0.6, 1.15);
@@ -443,7 +465,7 @@ export function stepPixel(p: Pixel, dt: number, env: Env) {
         if (Math.abs(err) > 1.9) p.gain = 0; // wants to go behind the bell: glide and turn
       }
     }
-    // thrust follows the sprite's own contraction (frames 1–3) plus a smaller relaxation push
+    // thrust follows the sprite's own beat: a main push, then a smaller relaxation push
     let T = 0;
     if (u > 0.05 && u < 0.5) T = Math.sin((Math.PI * (u - 0.05)) / 0.45) ** 1.2;
     else if (u > 0.55 && u < 0.85) T = 0.3 * Math.sin((Math.PI * (u - 0.55)) / 0.3) ** 2;
@@ -463,8 +485,10 @@ export function stepPixel(p: Pixel, dt: number, env: Env) {
   }
 }
 
+const spriteH = (p: Pixel) => (p.w * p.spec.fh) / p.spec.fw;
+
 export function clearPixel(ctx: CanvasRenderingContext2D, p: Pixel) {
-  const r = p.w * 1.2;
+  const a = p.spec.anchor, r = Math.hypot(p.w / 2, spriteH(p) * Math.max(a, 1 - a)) + 4;
   if (p.box) ctx.clearRect(p.box.x - p.box.r, p.box.y - p.box.r, p.box.r * 2, p.box.r * 2);
   ctx.clearRect(p.x - r, p.y - r, r * 2, r * 2);
   p.box = { x: p.x, y: p.y, r };
@@ -472,14 +496,16 @@ export function clearPixel(ctx: CanvasRenderingContext2D, p: Pixel) {
 
 export function drawPixel(ctx: CanvasRenderingContext2D, p: Pixel, img: HTMLImageElement | null) {
   if (!img) return;
-  const frame = Math.floor(((p.clock * 1000) % (PIXEL.frames * PIXEL.frameMs)) / PIXEL.frameMs) % PIXEL.frames;
-  const dw = p.w, dh = (p.w * PIXEL.fh) / PIXEL.fw;
+  const sp = p.spec;
+  let t = (p.clock * 1000) % loopMs(sp), frame = 0;
+  while (frame < sp.frames - 1 && t >= sp.ms[frame]!) { t -= sp.ms[frame]!; frame++; }
+  const dw = p.w, dh = spriteH(p);
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(p.th);
   ctx.globalAlpha = p.alpha;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, frame * PIXEL.fw, 0, PIXEL.fw, PIXEL.fh, -dw / 2, -dh * 0.45, dw, dh);
+  ctx.drawImage(img, (frame % sp.cols) * sp.fw, Math.floor(frame / sp.cols) * sp.fh, sp.fw, sp.fh, -dw / 2, -dh * sp.anchor, dw, dh);
   ctx.restore();
 }

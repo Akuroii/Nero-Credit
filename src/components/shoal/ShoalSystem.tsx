@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createShoal, type Phase, type Rect, type ShoalHandle } from './shoalEngine';
 import { SHOAL_WORDS } from './shoalConfig';
-import { decideIntroMode, markIntroStarted } from './introPolicy';
 import { useIsMobile } from '../../hooks/useViewport';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
@@ -12,11 +11,11 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
  * school settles into. The visible text is only ever drawn by fish, so the
  * real words live in this band's aria text.
  *
- * Intro lifecycle: see introPolicy.ts (full on first visit / after 7 days /
- * with ?intro, otherwise a quick arrival). Escape skips a running intro; an
- * un-clicked `NERO SAMA` moves on by itself (SHOAL_TIMING). The engine is
- * created once: a breakpoint change calls setMobile() instead of rebuilding
- * it, so resizing never restarts the intro.
+ * Intro lifecycle: the full intro plays on every page load and refresh
+ * (no storage, no session flag; reduced motion skips straight to the band).
+ * Escape skips a running intro; an un-clicked `NERO SAMA` moves on by
+ * itself (SHOAL_TIMING). The engine is created once per mount: a re-render
+ * or a breakpoint change (setMobile()) never restarts the intro.
  */
 export function ShoalSystem() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -24,9 +23,7 @@ export function ShoalSystem() {
   const handle = useRef<ShoalHandle | null>(null);
   const isMobile = useIsMobile();
   const reduced = usePrefersReducedMotion();
-  // Read once per page load (pure: the timestamp is written in the effect below).
-  const [mode] = useState(() => decideIntroMode());
-  const [phase, setPhase] = useState<Phase>(reduced || mode === 'quick' ? 'migrate' : 'vortex');
+  const [phase, setPhase] = useState<Phase>(reduced ? 'migrate' : 'vortex');
   const [word, setWord] = useState(0);
   const inIntro = phase === 'vortex' || phase === 'formed' || phase === 'swirl' || phase === 'held';
 
@@ -42,18 +39,15 @@ export function ShoalSystem() {
 
   useEffect(() => {
     const cv = canvas.current!;
-    const full = mode === 'full' && !reduced;
     const h = createShoal({
       host: cv.parentElement!, canvas: cv, words: SHOAL_WORDS, mobile: mobileRef.current, reduced, getBandRect,
-      intro: full,
       onPhase: (p, w) => { setPhase(p); setWord(w); },
     });
     handle.current = h;
-    if (full) markIntroStarted();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') h.skip(); };
     document.addEventListener('keydown', onKey);
     return () => { h.dispose(); document.removeEventListener('keydown', onKey); handle.current = null; };
-  }, [mode, reduced, getBandRect]);
+  }, [reduced, getBandRect]);
 
   // Breakpoint change: relayout in place — same engine, same phase, same fish.
   useEffect(() => { handle.current?.setMobile(isMobile); }, [isMobile]);

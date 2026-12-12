@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
-/* Character names: Manrope, self-hosted variable WOFF2 (latin subset, ~24 KB). */
+/* Character names: Bubble Boom Regular, self-hosted WOFF2 (Latin subset). */
 @font-face {
-  font-family: "Manrope";
-  src: url("/fonts/Manrope-latin-wght.woff2") format("woff2");
-  font-weight: 200 800;
+  font-family: "Bubble Boom";
+  src: url("/fonts/BubbleBoom-Regular.woff2") format("woff2");
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
