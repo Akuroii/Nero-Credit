@@ -319,7 +319,7 @@ function arc(c: Pen, x: number, y: number, tx: number, ty: number, t: number) {
 const senseRange = 3.9; // pointer inside this distance: turn and chase
 const senseRelease = 1.3; // ...and it only gives up past range * this
 const strikeRange = 1.76; // close enough to zap
-const cruise = 4; // wander top speed (it surges with each bell contraction)
+const cruise = 3; // wander top speed (it surges with each bell contraction)
 const clamp = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, v));
 
@@ -382,7 +382,7 @@ export default function ElectricJelly() {
         jet = r * 3.8 * squeeze * dt;
       vx = (vx + dx * force * dt + sin(tilt) * jet) * drag;
       vy = (vy + dy * force * dt - cos(tilt) * jet) * drag;
-      const cap = r * (hunting ? 9 : cruise * (0.55 + 0.45 * squeeze)),
+      const cap = r * (hunting ? 7 : cruise * (0.55 + 0.45 * squeeze)),
         speed = Math.hypot(vx, vy);
       if (speed > cap) {
         vx *= cap / speed;

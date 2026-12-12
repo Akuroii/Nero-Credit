@@ -150,7 +150,7 @@ const allCharacters: Character[] = [
   {
     id: 'shizuka',
     name: 'Shizuka',
-    role: 'Assistant',
+    role: 'Artist',
     avatar: '/avatars/Shizuka_Head.webp',
     position: { x: 86, y: 58 },
     mobilePosition: { x: 32, y: 91 },
@@ -185,7 +185,7 @@ const allCharacters: Character[] = [
   {
     id: 'nozomi',
     name: 'Nozomi',
-    role: 'Partner',
+    role: 'Assistant',
     avatar: '/avatars/Nozomi_Head.webp',
     position: { x: 50, y: 54 },
     mobilePosition: { x: 32, y: 47.8 },
