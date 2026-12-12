@@ -12,7 +12,9 @@ Nothing deployed, nothing pushed. Apply: check out base, unzip over the project 
 ## 2/3. Jellyfish
 - `Jellyfish.tsx` (anatomy, stroke cycle, physics) + `JellyfishSwarm.tsx` (one canvas, one loop). 3 species (moon / sea-nettle / pelagia): different bell shapes, frilled oral arms, fringe, rope-physics tentacles with per-chain stiffness, damping and sway.
 - Swimming follows Gemmell 2013, Gemmell 2018, Costello 2021: fast contraction, slow relaxation, variable pause, extra push from passive energy recapture, drag highest when the bell is open, turns by asymmetric margin contraction (skid). No waypoints. Headless sim: net acceleration in contraction (+30 px/s²) vs deceleration in relaxation (-18), stroke periods 1.7-6.5 s, 90-100 % on screen over 10 sim-minutes.
-- Your GIF is an extra animal: lossless sprite sheet (97 KB to 42 KB, **verified pixel-identical** to all 7 frames), original 100 ms timing, thrust locked to its own contraction frames. Rendered on the same canvas, behind everything, so it cannot cover characters, names or controls.
+- Your pixel GIF is an extra animal: lossless sprite sheet (97 KB to 42 KB, **verified pixel-identical** to all 7 frames), original 100 ms timing, thrust locked to its own contraction frames. **Now 4 instances** (desktop widths 58/72/84/96 px, opacity .42/.58/.68/.82, depth-sorted; mobile 40/50/58/72 px).
+- Second GIF (`795175-jellyfishjam.gif`, blue-to-green colour-cycling): **2 instances** (desktop 88 px at .72, 64 px at .55; mobile 64/48 px) from a 35-frame sheet using the GIF's own per-frame timing. 342 KB to 118 KB (lossy WebP q92, alpha lossless, zero alpha mismatches). 847 stray near-white matte pixels in the tentacle zone (the art never exceeds channel-min 109; the specks exceed 160) were removed; nothing else was edited.
+- All 9 creatures (3 procedural + 4 + 2) share one canvas, one loop and one two-pass clear/draw. Sprites use the existing pixel-jelly physics unchanged. Everything stays behind characters, names and controls.
 
 ## 4. Motion
 - Character idle: non-repeating two-wave drift replaces the 4-keyframe CSS loop; hover eases the drift to 20 % instead of freezing it; staggered entrance.
@@ -21,24 +23,29 @@ Nothing deployed, nothing pushed. Apply: check out base, unzip over the project 
 - Left alone on purpose: Shoal/fish (already event-driven and stops when settled), NeroCore sound/behaviour.
 
 ## 5. Names
-Manrope SemiBold 600, self-hosted variable WOFF2 (24 KB, latin, OFL included), preloaded, no remote request. Drawn in real px: **19 px desktop / 17 px mobile** for every name. Thin halo behind glyphs. Dynamo Shadow kept for Nero's arcs.
+**Bubble Boom Regular**, self-hosted as a 27 KB Latin-subset WOFF2, preloaded, no remote request. Compared against Alloy Ink in the real scene at 19/17 px: Alloy Ink is caps-only (renders "Aqua" as "AQUA"), runs wide on the arcs and crowds at 17 px; Bubble Boom keeps each name's casing, is narrower (3.09 vs 3.47 em for "Shizuka" than the previous Manrope) with a near-identical x-height (0.561 vs 0.54), and echoes the bubble identity. Same 19 px desktop / 17 px mobile, thin halo kept, weight 400 (the only weight shipped, so the browser never fakes a bold). Manrope and the unused Alloy Ink are not in the project. Dynamo Shadow stays for the Nero wordmark. There are no other visible headings (the `h1` is screen-reader-only). **Licence: neither font file embeds licence text; confirm the web-embedding rights before shipping.**
+
+## 5b. Intro
+The full intro plays on every page load and refresh. `introPolicy.ts` (localStorage timestamp, 7-day rule, `?intro`) is deleted; nothing is stored. The engine is created once per mount, so re-renders and breakpoint changes never restart it. Reduced motion still skips the intro (unchanged accessibility behaviour). The engine's unused `intro:false` quick path is left untouched.
 
 ## 6. Performance (same harness before/after; headless Chromium, software GL)
 | | before | after |
 |---|---|---|
-| Cold-load transfer (brotli) | 1,744 KB | **513 KB** (-71 %) |
-| Images | 1,443 KB | 353 KB |
+| Cold-load transfer (brotli) | 1,744 KB | **639 KB** (-63 %) |
+| Images | 1,443 KB | 472 KB |
 | JS raw / brotli | 1,272 / 273 KB | 389 / 107 KB |
 | Startup CPU, 4x throttled phone, first 3 s (task / script / load event) | 4,386 / 3,834 / 4,499 ms | **1,817 / 1,112 / 1,544 ms** |
 | Orb shading, desktop dpr1 (px per second) | 10.9 M (5 orbs, 60 fps) | 6.3 M (6 orbs, 30 fps) |
 | Orb shading, phone dpr2.75 | 24.5 M | 9.8 M |
-| Steady CPU desktop (task ms/s) | 101 | 43 |
+| Steady CPU desktop (task ms/s) | 101 | 45 |
 | Steady CPU phone, 4x (task ms/s) | 83 | 69 |
-| rAF script desktop / phone (ms/s) | 38.7 / 16.8 | 8.7 / 11.1 |
-| Style recalc desktop (ms/s) | 18.1 | 6.6 |
+| rAF script desktop / phone (ms/s) | 38.7 / 16.8 | 9.8 / 11.1 |
+| Style recalc desktop (ms/s) | 18.1 | 6.1 |
 | DOM nodes desktop / phone | 365 / 311 | 276 / 258 |
 
 What did it: dropped three.js + react-three-fiber (same fragment shader in raw WebGL, one context per orb, 30 fps, `low-power`, no MSAA, dpr cap 1.25); avatars/portrait/cat to WebP (visually identical at 2x zoom); jellyfish DOM+SVG+CSS animations to one canvas; removed redundant blur/blend-mode layers (their gradients already fade out); shared ticker. `vercel.json`: `/assets/*` immutable cache.
+
+Desktop figures were re-measured after the sprite/font/intro changes; the phone and startup rows are from the earlier state and were not re-run.
 
 **Not proven:** real-GPU fps (software GL is bound by CPU shading, so fps is not claimed), real-device thermals, perceived loudness of audio, three.js-vs-raw-WebGL pixel parity on a physical GPU (shader text is byte-identical; blending matched; checked by eye).
 

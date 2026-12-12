@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { subscribeTicker } from '../../lib/ticker';
-import { clearJelly, clearPixel, createJelly, createPixel, drawJelly, drawPixel, stepJelly, stepPixel, PIXEL, type Env, type Jelly, type Pixel } from './Jellyfish';
+import { clearJelly, clearPixel, createJelly, createPixel, drawJelly, drawPixel, stepJelly, stepPixel, JAM, PIXEL, type Env, type Jelly, type SpriteSpec } from './Jellyfish';
 
 /**
  * The water column's animals, on ONE canvas and ONE loop (the shared
  * ticker). Three procedural medusae of different species at different
- * depths, plus the supplied pixel-art jellyfish, drawn from its own
- * sprite sheet at the GIF's own frame timing.
+ * depths, four copies of the supplied pixel-art jellyfish and two of the
+ * blue/green "jam" jellyfish, the sprites drawn from their own sheets at
+ * the GIFs' own frame timing. Everything is depth-sorted into one paint.
  *
  * They are scenery: the canvas sits behind everything and ignores the
  * pointer. They steer around `[data-jf-avoid]` elements (characters,
@@ -30,19 +31,43 @@ export function JellyfishSwarm({ isMobile, reducedMotion }: { isMobile: boolean;
     };
     fit();
 
-    // far → near, so nearer animals paint over farther ones
-    const jellies: Jelly[] = [
-      createJelly('pelagia', isMobile ? 46 : 62, 0.9, 0.34, vw * 0.6, vh * 0.35, 3),
-      createJelly('nettle', isMobile ? 62 : 96, 0.5, 0.42, vw * 0.1, vh * 0.78, 11),
-      createJelly('moon', isMobile ? 78 : 124, 0.1, 0.58, vw * 0.82, vh * 0.62, 7),
-    ];
-    const pixel: Pixel = createPixel(isMobile ? 80 : 96, 0.82, vw * 0.3, vh * 0.55);
+    // Every creature is {depth, step, clear, draw}; far ones (high depth) paint first.
+    interface Creature { depth: number; step: (dt: number) => void; clear: () => void; draw: () => void; reset: () => void }
+    const sheets = new Map<string, HTMLImageElement | null>();
+    const loadSheet = (spec: SpriteSpec) => {
+      sheets.set(spec.src, null);
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => { sheets.set(spec.src, img); if (reducedMotion) paint(); };
+      img.src = spec.src;
+    };
+    loadSheet(PIXEL); loadSheet(JAM);
 
-    let sprite: HTMLImageElement | null = null;
-    const img = new Image();
-    img.decoding = 'async';
-    img.onload = () => { sprite = img; if (reducedMotion) paint(); };
-    img.src = PIXEL.src;
+    const m = isMobile;
+    const bodies: Jelly[] = []; // the procedural medusae, which a touch nudges as before
+    const jelly = (depth: number, ...a: Parameters<typeof createJelly>): Creature => {
+      const j = createJelly(...a);
+      bodies.push(j);
+      return { depth, step: (dt) => stepJelly(j, dt, env), clear: () => clearJelly(ctx, j), draw: () => drawJelly(ctx, j), reset: () => { j.box = null; } };
+    };
+    const sprite = (depth: number, spec: SpriteSpec, w: number, alpha: number, fx: number, fy: number): Creature => {
+      const c = createPixel(spec, w, alpha, vw * fx, vh * fy);
+      return { depth, step: (dt) => stepPixel(c, dt, env), clear: () => clearPixel(ctx, c), draw: () => drawPixel(ctx, c, sheets.get(spec.src) ?? null), reset: () => { c.box = null; } };
+    };
+    // Sizes/opacities fall off with depth so the sprites sit in the water, not on it.
+    const creatures: Creature[] = [
+      jelly(0.9, 'pelagia', m ? 46 : 62, 0.9, 0.34, vw * 0.6, vh * 0.35, 3),
+      jelly(0.5, 'nettle', m ? 62 : 96, 0.5, 0.42, vw * 0.1, vh * 0.78, 11),
+      jelly(0.1, 'moon', m ? 78 : 124, 0.1, 0.58, vw * 0.82, vh * 0.62, 7),
+      // pixel jellyfish x4: the original (nearest the middle depth) plus three further/nearer copies
+      sprite(0.85, PIXEL, m ? 40 : 58, 0.42, m ? 0.85 : 0.07, m ? 0.25 : 0.3),
+      sprite(0.7, PIXEL, m ? 50 : 72, 0.58, m ? 0.1 : 0.93, m ? 0.45 : 0.55),
+      sprite(0.4, PIXEL, m ? 72 : 96, 0.82, 0.3, 0.55),
+      sprite(0.45, PIXEL, m ? 58 : 84, 0.68, m ? 0.9 : 0.78, m ? 0.8 : 0.82),
+      // jam jellyfish x2: one nearer, one far
+      sprite(0.3, JAM, m ? 64 : 88, 0.72, m ? 0.15 : 0.08, m ? 0.85 : 0.72),
+      sprite(0.65, JAM, m ? 48 : 64, 0.55, m ? 0.88 : 0.9, m ? 0.55 : 0.2),
+    ].sort((x, y) => y.depth - x.depth);
 
     const env: Env = { vw, vh, avoid: [], ptr: { x: -1e4, y: -1e4, vx: 0, vy: 0 } };
     const refreshAvoid = () => {
@@ -53,15 +78,13 @@ export function JellyfishSwarm({ isMobile, reducedMotion }: { isMobile: boolean;
       });
     };
     const paint = () => {
-      clearPixel(ctx, pixel); // clear everything first, then draw: overlapping animals never erase each other
-      for (const j of jellies) clearJelly(ctx, j);
-      drawPixel(ctx, pixel, sprite);
-      for (const j of jellies) drawJelly(ctx, j);
+      for (const c of creatures) c.clear(); // clear everything first, then draw: overlapping animals never erase each other
+      for (const c of creatures) c.draw();
     };
     refreshAvoid();
     paint();
     if (reducedMotion) {
-      const onResize = () => { fit(); refreshAvoid(); jellies.forEach((j) => (j.box = null)); pixel.box = null; paint(); };
+      const onResize = () => { fit(); refreshAvoid(); creatures.forEach((c) => c.reset()); paint(); };
       window.addEventListener('resize', onResize);
       return () => window.removeEventListener('resize', onResize);
     }
@@ -70,8 +93,7 @@ export function JellyfishSwarm({ isMobile, reducedMotion }: { isMobile: boolean;
     const unsub = subscribeTicker((now, dt) => {
       if (now - avoidAt > 600) { avoidAt = now; refreshAvoid(); }
       env.ptr.vx *= Math.exp(-dt * 8); env.ptr.vy *= Math.exp(-dt * 8);
-      stepPixel(pixel, dt, env);
-      for (const j of jellies) stepJelly(j, dt, env);
+      for (const c of creatures) c.step(dt);
       paint();
     }, 60);
 
@@ -86,7 +108,7 @@ export function JellyfishSwarm({ isMobile, reducedMotion }: { isMobile: boolean;
     const onLeave = () => { env.ptr.x = env.ptr.y = -1e4; last = { x: -1e4, y: -1e4, t: 0 }; };
     const onDown = (e: PointerEvent) => {
       if (e.pointerType !== 'touch') return;
-      for (const j of jellies) {
+      for (const j of bodies) {
         const dx = j.x - e.clientX, dy = j.y - e.clientY, d = Math.hypot(dx, dy);
         if (d < 170) { j.vx += (dx / (d || 1)) * 90; j.vy += (dy / (d || 1)) * 90; }
       }
@@ -94,7 +116,7 @@ export function JellyfishSwarm({ isMobile, reducedMotion }: { isMobile: boolean;
     let rz = 0;
     const onResize = () => {
       cancelAnimationFrame(rz);
-      rz = requestAnimationFrame(() => { fit(); refreshAvoid(); jellies.forEach((j) => (j.box = null)); pixel.box = null; });
+      rz = requestAnimationFrame(() => { fit(); refreshAvoid(); creatures.forEach((c) => c.reset()); });
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
