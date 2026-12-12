@@ -1,7 +1,0 @@
-public/avatars/Akuroi_Head.png
-public/avatars/Aqua_Head.png
-public/avatars/Shadow_Head.png
-public/avatars/Shizuka_Head.png
-public/avatars/Snow_Head.png
-public/avatars/nero-sama-portrait.png
-public/social/discord-cat.png
