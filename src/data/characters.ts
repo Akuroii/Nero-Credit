@@ -6,10 +6,10 @@
  * data-driven from here — no per-character markup duplication.
  *
  * RELATIONSHIP STRUCTURE (source of truth, do not infer extra edges):
- *   Aqua  → Akuroi
- *   Akuroi → Shizuka, Shadow, Snow, Rio                  (Akuroi is the hub)
- * Zah and Nozomi are `hidden` (kept recoverable, not rendered, and no
- * longer linked from Aqua). Joe Fadl and GetTheMoon were removed.
+ *   Aqua  → Akuroi, Nozomi, Rio
+ *   Akuroi → Shizuka, Shadow, Snow, Rio, Nozomi          (Akuroi is the hub)
+ * Zah is `hidden` (kept recoverable, not rendered, and no longer linked
+ * from Aqua). Joe Fadl and GetTheMoon were removed.
  * Each character's `connections` is populated symmetrically (both
  * directions of every edge) so the energy system fires the same way
  * regardless of which end of a link is hovered.
@@ -86,11 +86,11 @@ const allCharacters: Character[] = [
     role: "Nero's Father",
     avatar: '/avatars/Aqua_Head.webp',
     position: { x: 28, y: 24 },
-    mobilePosition: { x: 40, y: 29.4 },
+    mobilePosition: { x: 40, y: 26.2 },
     depth: 0,
     baseSize: 140,
     displayScale: 1.0,
-    connections: ['akuroi'],
+    connections: ['akuroi', 'nozomi', 'rio'],
     motionSeed: 0.31,
     accent: '#ffc266',
     orbHue: 30,
@@ -108,11 +108,11 @@ const allCharacters: Character[] = [
     role: 'Developer',
     avatar: '/avatars/Akuroi_Head.webp',
     position: { x: 72, y: 22 },
-    mobilePosition: { x: 68, y: 41.5 },
+    mobilePosition: { x: 68, y: 37 },
     depth: 0.02,
     baseSize: 140,
     displayScale: 1.0,
-    connections: ['aqua', 'shizuka', 'shadow', 'snow', 'rio'],
+    connections: ['aqua', 'shizuka', 'shadow', 'snow', 'rio', 'nozomi'],
     motionSeed: 0.12,
     accent: '#c9a6ff',
     orbHue: 255,
@@ -123,7 +123,7 @@ const allCharacters: Character[] = [
     role: 'Assistant',
     avatar: '/avatars/Snow_Head.webp',
     position: { x: 14, y: 58 },
-    mobilePosition: { x: 32, y: 53.6 },
+    mobilePosition: { x: 32, y: 69.4 },
     depth: 0.18,
     baseSize: 124,
     displayScale: 1.1,
@@ -137,8 +137,8 @@ const allCharacters: Character[] = [
     name: 'Shadow',
     role: 'Assistant',
     avatar: '/avatars/Shadow_Head.webp',
-    position: { x: 38, y: 76 },
-    mobilePosition: { x: 68, y: 65.7 },
+    position: { x: 62, y: 76 },
+    mobilePosition: { x: 68, y: 80.2 },
     depth: 0.15,
     baseSize: 126,
     displayScale: 1.14,
@@ -153,7 +153,7 @@ const allCharacters: Character[] = [
     role: 'Assistant',
     avatar: '/avatars/Shizuka_Head.webp',
     position: { x: 86, y: 58 },
-    mobilePosition: { x: 68, y: 89.9 },
+    mobilePosition: { x: 32, y: 91 },
     depth: 0.18,
     baseSize: 116,
     displayScale: 1.5,
@@ -167,12 +167,12 @@ const allCharacters: Character[] = [
     name: 'Rio',
     role: 'Assistant',
     avatar: '/avatars/Rio_Head.webp',
-    position: { x: 62, y: 76 },
-    mobilePosition: { x: 32, y: 77.8 },
+    position: { x: 38, y: 76 },
+    mobilePosition: { x: 68, y: 58.6 },
     depth: 0.16,
     baseSize: 124,
     displayScale: 1.0,
-    connections: ['akuroi'],
+    connections: ['akuroi', 'aqua'],
     motionSeed: 0.23,
     accent: '#2B10D9',
     orbHue: 300,
@@ -186,17 +186,16 @@ const allCharacters: Character[] = [
     id: 'nozomi',
     name: 'Nozomi',
     role: 'Partner',
-    avatar: '/avatars/Nozomi_Head.png',
-    position: { x: 63, y: 66 },
-    mobilePosition: { x: 50, y: 28 },
+    avatar: '/avatars/Nozomi_Head.webp',
+    position: { x: 50, y: 54 },
+    mobilePosition: { x: 32, y: 47.8 },
     depth: 0.24,
     baseSize: 118,
     displayScale: 1.12,
-    connections: ['aqua'],
+    connections: ['aqua', 'akuroi'],
     motionSeed: 0.66,
     accent: '#00DFBF',
     orbHue: 235,
-    hidden: true,
   },
   {
     id: 'zah',
