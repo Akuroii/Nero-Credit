@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { useIsMobile } from '../../hooks/useViewport';
-import { JellyfishSwarm } from './JellyfishSwarm';
+import ElectricJelly from './ElectricJelly';
 
 /**
  * Tidewater: a sunlit-to-deep water column. Kept from the original:
@@ -10,7 +10,7 @@ import { JellyfishSwarm } from './JellyfishSwarm';
  * vignette and grain. Replaced: the diagonal streak "caustics" (they
  * read as rain/meteors) with soft tiled caustics + slow light shafts.
  * Added, sparingly: marine snow, faint kelp silhouettes, and a few
- * creatures far behind the characters (a single canvas).
+ * one jellyfish far behind the characters (a single canvas).
  */
 
 interface Bubble { id: number; x: number; size: number; duration: number; delay: number; opacity: number; wobble: number }
@@ -128,8 +128,8 @@ export function AtmosphericBackground() {
         })}
       </svg>
 
-      {/* the animals: one canvas, one loop (see JellyfishSwarm), always behind the characters */}
-      <JellyfishSwarm isMobile={isMobile} reducedMotion={reducedMotion} />
+      {/* the one jellyfish: one canvas, shared ticker, always behind the characters */}
+      <ElectricJelly />
 
       {/* vignette to keep focus centred */}
       <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 90% 90% at 50% 45%, transparent 45%, #050f18 100%)' }} />
