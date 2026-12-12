@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-/* Character names: Bubble Boom Regular, self-hosted WOFF2 (Latin subset). */
+/* Character names: Alloy Ink Regular, self-hosted WOFF2. */
 @font-face {
-  font-family: "Bubble Boom";
-  src: url("/fonts/BubbleBoom-Regular.woff2") format("woff2");
+  font-family: "Alloy Ink";
+  src: url("/fonts/AlloyInk-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
