@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { useIsMobile } from '../../hooks/useViewport';
 import ElectricJelly from './ElectricJelly';
+import SpriteJellies from './SpriteJellies';
 
 /**
  * Tidewater: a sunlit-to-deep water column. Kept from the original:
@@ -10,7 +11,7 @@ import ElectricJelly from './ElectricJelly';
  * vignette and grain. Replaced: the diagonal streak "caustics" (they
  * read as rain/meteors) with soft tiled caustics + slow light shafts.
  * Added, sparingly: marine snow, faint kelp silhouettes, and a few
- * one jellyfish far behind the characters (a single canvas).
+ * a few jellyfish far behind the characters (two canvases).
  */
 
 interface Bubble { id: number; x: number; size: number; duration: number; delay: number; opacity: number; wobble: number }
@@ -128,7 +129,8 @@ export function AtmosphericBackground() {
         })}
       </svg>
 
-      {/* the one jellyfish: one canvas, shared ticker, always behind the characters */}
+      {/* the animals, always behind the characters: the supplied GIF jellyfish, then the electric one on top */}
+      <SpriteJellies isMobile={isMobile} />
       <ElectricJelly />
 
       {/* vignette to keep focus centred */}
