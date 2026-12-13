@@ -1,3 +1,25 @@
+# Changes, December 2026
+
+This section is the latest pass. The section below it is the earlier one and is partly out of date: the procedural jellyfish and Bubble Boom no longer exist (see "Replaced").
+
+## Done
+- **Name font:** character names use Alloy Ink (`public/fonts/AlloyInk-Regular.woff2`, preloaded in `index.html`), not Bubble Boom.
+- **Nozomi:** shown again, role Assistant, linked to Aqua and Akuroi. Her avatar is now a 46 KB WebP.
+- **Links:** Aqua lists Akuroi, Nozomi and Rio. Rio also links to Aqua.
+- **Roles:** Shizuka is Artist.
+- **Layout:** desktop has Nozomi in the middle under Nero, Rio on the left and Shadow on the right of the bottom row. Mobile is a seven-step stagger (canvas 1345 px).
+- **Rio's colours:** the name halo is translucent. The role badge now has the same design as everyone else's, in a lighter tint (`tint`, `#9788fc`) because `#2B10D9` is too dark to read there. The name fill stays exactly `#2B10D9`.
+- **Jellyfish:** one electric jellyfish (`ElectricJelly.tsx`) wanders the screen. When the cursor comes within about 3.9 bell radii it chases and zaps; it gives up past about 5 radii. A tap does the same for 1.3 s. Speed is the `cruise` constant.
+- **GIF jellyfish:** back as `SpriteJellies.tsx`. Pixel-art ones wander; the blue/green ones swim straight up their own lane and re-enter from the bottom. Desktop shows 2 of each, mobile 2 of each. The tables at the top of the file set size, opacity and start point.
+- **Page meta:** description, theme colour, dark colour scheme and basic share tags in `index.html`. The favicon went from 72 KB to 6 KB.
+
+## Replaced
+- `Jellyfish.tsx` and `JellyfishSwarm.tsx` (three procedural medusae plus the sprites on one canvas) are deleted. Their sprite sheets stay in `public/creatures/`.
+
+## Not checked
+- Nothing was run on a real phone or a real GPU. Frame rates and the feel of the chase are untested outside a headless browser.
+- The page description is a guess from the on-page text. Edit it if the project is described differently.
+
 # Nero Credit: character, jellyfish and motion/performance pass
 
 Base: `main` @ `8dd1493` (PR #11 is **already merged**: `6b24a5f` is an ancestor of main. PR #12 untouched.)
@@ -5,7 +27,7 @@ Nothing deployed, nothing pushed. Apply: check out base, unzip over the project 
 
 ## 1. Rio (new Assistant)
 - Name **Rio** is taken from the uploaded filename `Rio.png`. You gave no other name: confirm or tell me to change it (one string in `characters.ts`).
-- `#2B10D9` is exact for the name fill. It measures about **1.6:1** on the water, so three controlled aids were added (all per-character fields: `halo`, `plate`, `energy`): a light name halo, a light role plate (accent text on pale, about 8.7:1) and a lighter energy-dot tint `#8f7dff` (only the travelling dot, since a dark-blue dot is invisible).
+- `#2B10D9` is exact for the name fill. It measures about **1.6:1** on the water, so three controlled aids were added (all per-character fields: `halo`, `tint` (first written as `plate`), `energy`): a light name halo, a light role plate (accent text on pale, about 8.7:1) and a lighter energy-dot tint `#8f7dff` (only the travelling dot, since a dark-blue dot is invisible).
 - Connected to Akuroi, symmetric (Akuroi now lists 5 links). Artwork untouched: centred crop of the supplied 4096px PNG, 640px WebP. `orbHue` 300 so its orb differs from Akuroi's.
 - Layout: desktop assistants are an even arc (Snow, Shadow, Rio, Shizuka); mobile is a six-step stagger (canvas 1060 to 1200px).
 

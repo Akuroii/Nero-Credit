@@ -69,8 +69,8 @@ export interface Character {
   orbHue: number;
   /** Name halo colour. Defaults to a dark halo; a very dark accent needs a light one to stay readable. */
   halo?: string;
-  /** Role badge on a light plate (accent text on pale), for accents too dark to read on the water. */
-  plate?: boolean;
+  /** Role badge colour when the accent is too dark to read on the water: a lighter tint, same badge design as everyone else. */
+  tint?: string;
   /** Energy-dot colour when the accent is too dark to see travelling on the water (defaults to accent). */
   energy?: string;
   /** Only Aqua has this. */
@@ -177,9 +177,9 @@ const allCharacters: Character[] = [
     accent: '#2B10D9',
     orbHue: 300,
     // #2B10D9 is ~1.6:1 against the deep water, so the accent stays exact and
-    // gets help instead: a light name halo, a light role plate, a lighter energy dot.
+    // gets help instead: a light name halo, a lighter role badge, a lighter energy dot.
     halo: 'rgba(210,220,255,0.5)',
-    plate: true,
+    tint: '#9788fc',
     energy: '#8f7dff',
   },
   {
