@@ -179,8 +179,8 @@ const allCharacters: Character[] = [
     // #2B10D9 is ~1.6:1 against the deep water, so the accent stays exact and
     // gets help instead: a light name halo, a lighter role badge, a lighter energy dot.
     halo: 'rgba(210,220,255,0.5)',
-    tint: '#9788fc',
-    energy: '#8f7dff',
+    tint: '#7b9aff',
+    energy: '#7b9aff',
   },
   {
     id: 'nozomi',
