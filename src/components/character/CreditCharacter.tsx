@@ -140,7 +140,7 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
             </div>
 
             <div className="mt-2">
-              <TitleReveal role={character.role} accent={character.accent} visible={visuallyActive} plate={character.plate} />
+              <TitleReveal role={character.role} accent={character.accent} visible={visuallyActive} tint={character.tint} />
             </div>
           </button>
           {hasSocials && (
