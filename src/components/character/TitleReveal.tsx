@@ -21,8 +21,9 @@ export function TitleReveal({ role, accent, visible, plate }: TitleRevealProps) 
             className="whitespace-nowrap rounded-full px-3 py-1 text-[0.66rem] font-semibold uppercase tracking-[0.18em]"
             style={{
               color: accent,
-              background: plate ? 'rgba(238,243,255,0.94)' : `${accent}1a`,
-              border: `1px solid ${plate ? 'rgba(255,255,255,0.9)' : accent + '40'}`,
+              background: plate ? 'rgba(214,222,255,0.55)' : `${accent}1a`,
+              border: `1px solid ${plate ? 'rgba(255,255,255,0.35)' : accent + '40'}`,
+              backdropFilter: plate ? 'blur(6px)' : undefined,
             }}
           >
             {role}
