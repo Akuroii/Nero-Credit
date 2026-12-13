@@ -3,12 +3,15 @@ import { subscribeTicker } from '../../lib/ticker';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 /**
- * The two supplied GIF jellyfish (pixel-art and blue/green "jam"), swimming
- * around the water behind everything. Each frame sheet is played at the GIF's
- * own timing, and the swim thrust is locked to that beat: a push, a smaller
- * relaxation push, now and then a glide. Scenery only: they steer around the
- * characters (`[data-jf-avoid]`), ease away from a nearby cursor, and never
- * chase. One canvas, shared ticker, 30 fps. Reduced motion: one still frame.
+ * The two supplied GIF jellyfish, behind everything. Each frame sheet plays
+ * at the GIF's own timing and the thrust is locked to that beat.
+ *  - pixel-art: wanders (a push, a smaller relaxation push, now and then a
+ *    glide), steers around the characters (`[data-jf-avoid]`) and eases away
+ *    from a nearby cursor.
+ *  - jam: swims straight up its own lane, pulse by pulse, and comes back in
+ *    from the bottom. No steering; it passes behind whatever is in the way.
+ * Scenery only, they never chase. One canvas, shared ticker, 30 fps.
+ * Reduced motion: one still frame.
  */
 
 interface Sheet {
@@ -48,24 +51,23 @@ const JAM: Sheet = {
 /** Width in px, opacity and start point (fractions of the viewport). Fainter = further away. */
 interface Slot {
   sheet: Sheet;
+  mode: 'wander' | 'rise';
   w: number;
   alpha: number;
   fx: number;
   fy: number;
 }
 const DESKTOP: Slot[] = [
-  { sheet: PIXEL, w: 60, alpha: 0.45, fx: 0.07, fy: 0.3 },
-  { sheet: PIXEL, w: 82, alpha: 0.62, fx: 0.93, fy: 0.55 },
-  { sheet: PIXEL, w: 100, alpha: 0.82, fx: 0.3, fy: 0.6 },
-  { sheet: JAM, w: 64, alpha: 0.5, fx: 0.9, fy: 0.2 },
-  { sheet: JAM, w: 78, alpha: 0.62, fx: 0.55, fy: 0.85 },
-  { sheet: JAM, w: 92, alpha: 0.74, fx: 0.08, fy: 0.75 },
+  { sheet: PIXEL, mode: 'wander', w: 60, alpha: 0.45, fx: 0.07, fy: 0.3 },
+  { sheet: PIXEL, mode: 'wander', w: 82, alpha: 0.62, fx: 0.93, fy: 0.55 },
+  { sheet: JAM, mode: 'rise', w: 66, alpha: 0.55, fx: 0.93, fy: 0.2 },
+  { sheet: JAM, mode: 'rise', w: 84, alpha: 0.72, fx: 0.07, fy: 0.78 },
 ];
 const MOBILE: Slot[] = [
-  { sheet: PIXEL, w: 42, alpha: 0.5, fx: 0.85, fy: 0.25 },
-  { sheet: PIXEL, w: 60, alpha: 0.72, fx: 0.1, fy: 0.55 },
-  { sheet: JAM, w: 48, alpha: 0.55, fx: 0.88, fy: 0.6 },
-  { sheet: JAM, w: 66, alpha: 0.72, fx: 0.15, fy: 0.85 },
+  { sheet: PIXEL, mode: 'wander', w: 42, alpha: 0.5, fx: 0.85, fy: 0.25 },
+  { sheet: PIXEL, mode: 'wander', w: 60, alpha: 0.72, fx: 0.1, fy: 0.55 },
+  { sheet: JAM, mode: 'rise', w: 48, alpha: 0.55, fx: 0.92, fy: 0.7 },
+  { sheet: JAM, mode: 'rise', w: 62, alpha: 0.72, fx: 0.08, fy: 0.3 },
 ];
 
 interface Swimmer extends Slot {
@@ -97,6 +99,7 @@ const TAU = Math.PI * 2;
 const STEP = 1 / 60; // fixed physics step
 const GRAVITY = 16; // slightly negatively buoyant: a glide is a slow sink
 const PUSH = 200; // px/s² at the peak of a stroke, for a 96 px wide body
+const RISE = 100; // px/s at the peak of a stroke, for an 80 px wide body
 const NO_POINTER = -1e4;
 const clamp = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, v));
@@ -189,6 +192,19 @@ function swim(s: Swimmer, dt: number, env: Env) {
     s.y += s.vy * STEP;
     s.om += (-1.8 * s.om - 0.4 * Math.sin(s.th)) * STEP;
     s.th = clamp(s.th + s.om * STEP, -1.2, 1.2);
+  }
+}
+
+/** Straight up: a stroke, then a coast, then the next stroke. Off the top, back in at the bottom. */
+function ascend(s: Swimmer, dt: number, env: Env) {
+  s.clock += dt;
+  const period = loopMs(s.sheet) / 1000,
+    u = (s.clock % period) / period,
+    stroke = u > 0.05 && u < 0.5 ? Math.sin((Math.PI * (u - 0.05)) / 0.45) ** 1.2 : 0;
+  s.y -= RISE * (s.w / 80) * (0.1 + 0.9 * stroke) * dt;
+  if (s.y < -spriteH(s)) {
+    s.y = env.vh + spriteH(s);
+    s.x = env.vw * (s.fx + rand(-0.015, 0.015));
   }
 }
 
@@ -288,7 +304,7 @@ export default function SpriteJellies({ isMobile }: { isMobile: boolean }) {
     const onResize = () => {
       fit();
       for (const s of swimmers) {
-        s.x = clamp(s.x, 0, env.vw);
+        s.x = s.mode === 'rise' ? env.vw * s.fx : clamp(s.x, 0, env.vw);
         s.y = clamp(s.y, 0, env.vh);
       }
       avoidDirty = true;
@@ -325,7 +341,7 @@ export default function SpriteJellies({ isMobile }: { isMobile: boolean }) {
         sinceAvoid = 0;
         refreshAvoid();
       }
-      for (const s of swimmers) swim(s, dt, env);
+      for (const s of swimmers) (s.mode === 'rise' ? ascend : swim)(s, dt, env);
       paint();
     }, 30);
     return () => {
