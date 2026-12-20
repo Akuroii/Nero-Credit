@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nero Credit — Aqua Social Links Design Gallery (10 Directions)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --text: #e2e8f0;
+      --accent: #7fe2ff;
+      --orb: 140px;
+      --desktop-w: 1440px;
+      --tablet-w: 768px;
+      --mobile-w: 390px;
+    }
+    body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    /* Layout container */
+    .gallery-wrapper {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 2rem 1rem;
+    }
+    /* Controls */
+    .controls {
+      display: flex; gap: 1rem; margin-bottom: 2rem;
+      background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 12px;
+      flex-wrap: wrap; justify-content: center;
+    }
+    .btn {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+      color: var(--text); padding: 0.5rem 1rem; border-radius: 8px;
+      cursor: pointer; transition: 0.2s;
+    }
+    .btn:hover, .btn.active {
+      background: var(--accent); color: #000; border-color: var(--accent);
+    }
+    /* Preview Area */
+    .preview-frame {
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 16px;
+      background: #000; overflow: hidden; position: relative;
+      transition: width 0.3s ease, height 0.3s ease;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .preview-frame.desktop { width: var(--desktop-w); height: 800px; }
+    .preview-frame.tablet { width: var(--tablet-w); height: 600px; }
+    .preview-frame.mobile { width: var(--mobile-w); height: 700px; }
+
+    /* Inner Canvas */
+    .canvas {
+      position: relative; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at center, #1a2238 0%, #0b1120 100%);
+    }
+    .concept-label {
+      position: absolute; top: 1rem; font-size: 1.2rem; font-weight: 600;
+      color: var(--accent); text-transform: uppercase; letter-spacing: 1px;
+      z-index: 10;
+    }
+    /* Aqua Orb & Avatar */
+    .aqua-container {
+      position: relative; width: var(--orb); height: var(--orb);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .aqua-orb {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(127,226,255,0.3) 0%, transparent 70%);
+      box-shadow: 0 0 40px rgba(127,226,255,0.2), inset 0 0 20px rgba(127,226,255,0.1);
+      animation: orbPulse 4s infinite alternate;
+    }
+    @keyframes orbPulse {
+      0% { transform: scale(1); box-shadow: 0 0 30px rgba(127,226,255,0.15); }
+      100% { transform: scale(1.05); box-shadow: 0 0 60px rgba(127,226,255,0.3); }
+    }
+    .aqua-avatar {
+      width: 80%; height: 80%; border-radius: 50%;
+      object-fit: cover; z-index: 2;
+      box-shadow: 0 0 15px rgba(255,255,255,0.2);
+    }
+    /* Social Links Container */
+    .social-menu {
+      position: absolute; inset: 0; pointer-events: none;
+    }
+    .social-link {
+      position: absolute; width: 48px; height: 48px;
+      border-radius: 50%; background: rgba(255,255,255,0.05);
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: auto; cursor: pointer; transition: 0.3s;
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .social-link svg { width: 24px; height: 24px; fill: currentColor; }
+    .social-link .label { position: absolute; bottom: -24px; font-size: 0.7rem; white-space: nowrap; opacity: 0; transition: 0.2s; }
+    .social-link:hover .label { opacity: 1; }
+    
+    /* Concept Animations (10 Directions) */
+    
+    /* 1. Drift Away (Baseline) */
+    .dir-1 .social-link { transition: transform 1.2s cubic-bezier(0.4,0,0.2,1), opacity 1.2s, filter 1.2s; }
+    .dir-1 .social-link[data-active="true"] {
+      animation: driftAway 1.2s cubic-bezier(0.4,0,0.2,1) forwards;
+      pointer-events: none;
+    }
+    @keyframes driftAway {
+      0% { transform: translate(var(--x), var(--y)) scale(1); opacity: 1; filter: blur(0px); }
+      20% { transform: translate(calc(var(--x) * 1.2), calc(var(--y) * 1.1)) scale(1.05) rotate(3deg); opacity: 0.9; }
+      60% { transform: translate(calc(var(--x) * 1.8), calc(var(--y) * 1.6)) scale(0.8) rotate(8deg); opacity: 0.6; filter: blur(2px); }
+      100% { transform: translate(calc(var(--x) * 2.5), calc(var(--y) * 2.2)) scale(0.3) rotate(15deg); opacity: 0; filter: blur(8px); }
+    }
+
+    /* 2. Bioluminescent Pulse */
+    .dir-2 .social-link { animation: pulseGlow 2s infinite alternate; }
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 5px var(--color); transform: scale(1); }
+      100% { box-shadow: 0 0 25px var(--color); transform: scale(1.1); }
+    }
+
+    /* 3. Current Swirl */
+    .dir-3 .social-link { animation: swirl 6s infinite linear; }
+    @keyframes swirl {
+      0% { transform: translate(var(--x), var(--y)) rotate(0deg); }
+      100% { transform: translate(var(--x), var(--y)) rotate(360deg); }
+    }
+
+    /* 4. Bubble Cluster */
+    .dir-4 .social-link { animation: rise 3s infinite ease-in-out; }
+    @keyframes rise {
+      0%, 100% { transform: translate(var(--x), var(--y)) translateY(0); opacity: 0.8; }
+      50% { transform: translate(var(--x), var(--y)) translateY(-30px); opacity: 1; }
+    }
+
+    /* 5. Kelp Ribbon */
+    .dir-5 .social-link { animation: ribbon 4s infinite ease-in-out; }
+    @keyframes ribbon {
+      0% { transform: translate(var(--x), var(--y)) scale(1) rotate(0deg); }
+      50% { transform: translate(calc(var(--x)*1.1), calc(var(--y)*0.9)) scale(1.1) rotate(10deg); }
+      100% { transform: translate(var(--x), var(--y)) scale(1) rotate(0deg); }
+    }
+
+    /* 6. Refraction Prism */
+    .dir-6 .social-link { animation: prism 2s infinite alternate; }
+    @keyframes prism {
+      0% { filter: hue-rotate(0deg) brightness(1); transform: translate(var(--x), var(--y)); }
+      100% { filter: hue-rotate(90deg) brightness(1.5); transform: translate(calc(var(--x)*1.05), calc(var(--y)*1.05)); }
+    }
+
+    /* 7. Sonic Ripple */
+    .dir-7 .social-link { animation: ripple 3s infinite; }
+    @keyframes ripple {
+      0% { transform: translate(var(--x), var(--y)) scale(1); opacity: 1; }
+      100% { transform: translate(var(--x), var(--y)) scale(1.8); opacity: 0; }
+    }
+
+    /* 8. Magnetic Tether */
+    .dir-8 .social-link { animation: tether 2s infinite alternate ease-in-out; }
+    @keyframes tether {
+      0% { transform: translate(var(--x), var(--y)); }
+      100% { transform: translate(calc(var(--x)*0.8), calc(var(--y)*0.8)); }
+    }
+
+    /* 9. Ink Drop */
+    .dir-9 .social-link { animation: ink 4s infinite; }
+    @keyframes ink {
+      0% { transform: translate(var(--x), var(--y)) scale(1); opacity: 1; filter: blur(0px); }
+      100% { transform: translate(calc(var(--x)*1.5), calc(var(--y)*1.5)) scale(0.2); opacity: 0; filter: blur(10px); }
+    }
+
+    /* 10. Abyssal Glow */
+    .dir-10 .social-link { animation: abyssal 3s infinite alternate; }
+    @keyframes abyssal {
+      0% { filter: drop-shadow(0 0 2px var(--color)); transform: translate(var(--x), var(--y)); }
+      100% { filter: drop-shadow(0 0 20px var(--color)) brightness(2); transform: translate(calc(var(--x)*1.02), calc(var(--y)*1.02)); }
+    }
+
+    /* Base positioning logic */
+    .social-link {
+      --x: 0; --y: 0; --color: #7fe2ff;
+    }
+    /* Desktop Offsets */
+    .desktop .social-link:nth-child(1) { --x: -128px; --y: -34px; --color: #ff5a5a; } /* YouTube */
+    .desktop .social-link:nth-child(2) { --x: -156px; --y: 46px;  --color: #a970ff; } /* Twitch */
+    .desktop .social-link:nth-child(3) { --x: -96px;  --y: 104px; --color: #7f94ff; } /* Discord */
+    .desktop .social-link:nth-child(4) { --x: -18px;  --y: 136px; --color: #25f4ee; } /* TikTok */
+    .desktop .social-link:nth-child(5) { --x: 64px;   --y: 112px; --color: #ff6fb1; } /* Instagram */
+    
+    /* Mobile Offsets */
+    .mobile .social-link:nth-child(1) { --x: 104px;  --y: -96px; --color: #ff5a5a; }
+    .mobile .social-link:nth-child(2) { --x: 146px;  --y: -34px; --color: #a970ff; }
+    .mobile .social-link:nth-child(3) { --x: 140px;  --y: 34px;  --color: #7f94ff; }
+    .mobile .social-link:nth-child(4) { --x: 100px;  --y: 96px;  --color: #25f4ee; }
+    .mobile .social-link:nth-child(5) { --x: 14px;   --y: -138px; --color: #ff6fb1; }
+
+    /* Tablet Offsets (scaled) */
+    .tablet .social-link:nth-child(1) { --x: -96px;  --y: -25px; --color: #ff5a5a; }
+    .tablet .social-link:nth-child(2) { --x: -117px; --y: 34px;  --color: #a970ff; }
+    .tablet .social-link:nth-child(3) { --x: -72px;  --y: 78px;  --color: #7f94ff; }
+    .tablet .social-link:nth-child(4) { --x: -13px;  --y: 102px; --color: #25f4ee; }
+    .tablet .social-link:nth-child(5) { --x: 48px;   --y: 84px;  --color: #ff6fb1; }
+
+    /* Activation Feedback */
+    .social-link.active {
+      animation-play-state: running !important;
+      z-index: 100;
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      .dir-1 .social-link[data-active="true"] { animation: none !important; opacity: 0; visibility: hidden; }
+      .dir-2 .social-link, .dir-3 .social-link, .dir-4 .social-link, .dir-5 .social-link,
+      .dir-6 .social-link, .dir-7 .social-link, .dir-8 .social-link, .dir-9 .social-link,
+      .dir-10 .social-link { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="gallery-wrapper">
+    <h1>Aqua Social Links — 10 Creative Directions</h1>
+    
+    <div class="controls">
+      <!-- Viewport Toggle -->
+      <button class="btn active" onclick="setViewport('desktop')" id="btn-desktop">Desktop (1440px)</button>
+      <button class="btn" onclick="setViewport('tablet')" id="btn-tablet">Tablet (768px)</button>
+      <button class="btn" onclick="setViewport('mobile')" id="btn-mobile">Mobile (390px)</button>
+      <div style="width: 1px; background: rgba(255,255,255,0.1); margin: 0 0.5rem;"></div>
+      
+      <!-- Navigation -->
+      <button class="btn" onclick="prevConcept()" id="btn-prev">&larr; Prev</button>
+      
+      <!-- Concept Selector -->
+      <button class="btn" onclick="setConcept(1)" id="btn-c1">1. Drift Away</button>
+      <button class="btn" onclick="setConcept(2)" id="btn-c2">2. Bioluminescent Pulse</button>
+      <button class="btn" onclick="setConcept(3)" id="btn-c3">3. Current Swirl</button>
+      <button class="btn" onclick="setConcept(4)" id="btn-c4">4. Bubble Cluster</button>
+      <button class="btn" onclick="setConcept(5)" id="btn-c5">5. Kelp Ribbon</button>
+      <button class="btn" onclick="setConcept(6)" id="btn-c6">6. Refraction Prism</button>
+      <button class="btn" onclick="setConcept(7)" id="btn-c7">7. Sonic Ripple</button>
+      <button class="btn" onclick="setConcept(8)" id="btn-c8">8. Magnetic Tether</button>
+      <button class="btn" onclick="setConcept(9)" id="btn-c9">9. Ink Drop</button>
+      <button class="btn" onclick="setConcept(10)" id="btn-c10">10. Abyssal Glow</button>
+      
+      <button class="btn" onclick="nextConcept()" id="btn-next">Next &rarr;</button>
+    </div>
+
+    <div class="preview-frame desktop" id="frame">
+      <div class="concept-label" id="concept-name">Direction 1 — Drift Away</div>
+      <div class="canvas" id="canvas">
+        <div class="aqua-container">
+          <div class="aqua-orb"></div>
+          <!-- Aqua Head Avatar (Embedded Data URI) -->
+          <img src="data:image/png;base64,UklGRqrqAgBXRUJQVlA4TJ3qAgAv/8K/EBFJbiNJkgRbItw9LfP/D86spQtzmlNE/ycA/8zzxyQ8u3/LMH+DkgDYxK/MA5mfUfAU...[truncated].../x/4/4H/H/j/gf8f+P+B/x/4/4H/H/j/gf8f+P+B/x/4/4H/H/j/gf8f+P+B/x/4/4H/H/j/gf/vDwEA" alt="Aqua" class="aqua-avatar" />
+          
+          <!-- Social Menu -->
+          <div class="social-menu" id="menu">
+            <!-- YouTube -->
+            <a href="https://youtube.com" class="social-link" data-platform="youtube" onclick="activate(this)" aria-label="YouTube">
+              <svg viewBox="0 0 24 24" fill="#ff5a5a"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+              <span class="label">YouTube</span>
+            </a>
+            <!-- Twitch -->
+            <a href="https://twitch.tv" class="social-link" data-platform="twitch" onclick="activate(this)" aria-label="Twitch">
+              <svg viewBox="0 0 24 24" fill="#a970ff"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>
+              <span class="label">Twitch</span>
+            </a>
+            <!-- Discord -->
+            <a href="https://discord.com" class="social-link" data-platform="discord" onclick="activate(this)" aria-label="Discord">
+              <svg viewBox="0 0 24 24" fill="#7f94ff"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1568 2.4189z7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
+              <span class="label">Discord</span>
+            </a>
+            <!-- TikTok -->
+            <a href="https://tiktok.com" class="social-link" data-platform="tiktok" onclick="activate(this)" aria-label="TikTok">
+              <svg viewBox="0 0 24 24" fill="#25f4ee"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+              <span class="label">TikTok</span>
+            </a>
+            <!-- Instagram -->
+            <a href="https://instagram.com" class="social-link" data-platform="instagram" onclick="activate(this)" aria-label="Instagram">
+              <svg viewBox="0 0 24 24" fill="#ff6fb1"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg>
+              <span class="label">Instagram</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const frame = document.getElementById('frame');
+    const conceptName = document.getElementById('concept-name');
+    const menu = document.getElementById('menu');
+    const links = document.querySelectorAll('.social-link');
+    const concepts = [1,2,3,4,5,6,7,8,9,10];
+    let currentConcept = 1;
+    
+    const conceptData = {
+      1: { name: '1. Drift Away (Baseline)' },
+      2: { name: '2. Bioluminescent Pulse' },
+      3: { name: '3. Current Swirl' },
+      4: { name: '4. Bubble Cluster' },
+      5: { name: '5. Kelp Ribbon' },
+      6: { name: '6. Refraction Prism' },
+      7: { name: '7. Sonic Ripple' },
+      8: { name: '8. Magnetic Tether' },
+      9: { name: '9. Ink Drop' },
+      10: { name: '10. Abyssal Glow' }
+    };
+
+    function setViewport(type) {
+      frame.className = 'preview-frame ' + type;
+      document.querySelectorAll('.controls .btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('btn-' + type).classList.add('active');
+    }
+
+    function setConcept(id) {
+      currentConcept = id;
+      conceptName.innerText = conceptData[id].name;
+      frame.className = 'preview-frame ' + frame.className.split(' ')[1] + ' dir-' + id;
+      document.querySelectorAll('.controls .btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('btn-c' + id).classList.add('active');
+      // Reset active states
+      links.forEach(l => l.classList.remove('active'));
+    }
+
+    function prevConcept() {
+      currentConcept = currentConcept === 1 ? 10 : currentConcept - 1;
+      setConcept(currentConcept);
+    }
+
+    function nextConcept() {
+      currentConcept = currentConcept === 10 ? 1 : currentConcept + 1;
+      setConcept(currentConcept);
+    }
+
+    function activate(el) {
+      el.classList.add('active');
+      const url = el.href;
+      window.open(url, '_blank');
+      setTimeout(() => el.classList.remove('active'), 1200);
+    }
+
+    // Initialize
+    setConcept(1);
+  </script>
+</body>
+</html>
