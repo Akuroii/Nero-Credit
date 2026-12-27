@@ -101,9 +101,8 @@ export function CreditCharacter({ character, position, reducedMotion }: CreditCh
             onMouseLeave={deactivate}
             onFocus={activate}
             onBlur={deactivate}
-            onTouchStart={activate}
-            onTouchEnd={deactivate}
-            onTouchCancel={deactivate}
+            // touch: stays revealed until focus moves elsewhere (onBlur)
+            onClick={(e) => e.currentTarget.focus()}
           >
             <div style={{ marginBottom: size * 0.02 }}>
               <CurvedName
