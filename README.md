@@ -9,6 +9,7 @@ npm ci
 npm run dev
 npm run lint
 npm run build
+npm test   # after build; first time: npx playwright install chromium
 ```
 
 | Folder | Contents |
