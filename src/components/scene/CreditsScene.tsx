@@ -9,6 +9,7 @@ import { EnergyProvider } from '../energy/EnergyProvider';
 import { EnergyField } from '../energy/EnergyField';
 import { DiscordLink } from '../discord/DiscordLink';
 import { VisitorCounter } from './VisitorCounter';
+import { MuteButton } from './MuteButton';
 import { useIsMobile } from '../../hooks/useViewport';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
@@ -35,6 +36,7 @@ export function CreditsScene() {
           <EnergyField reducedMotion={reducedMotion} />
           <DiscordLink />
           <VisitorCounter />
+          <MuteButton />
 
           {/* Real text for accessibility/SEO; the visible title lives on
               the curved arcs around Nero's own image below. */}
