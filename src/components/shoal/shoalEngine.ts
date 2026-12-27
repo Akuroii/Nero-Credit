@@ -96,6 +96,7 @@ export function createShoal(o: ShoalOptions): ShoalHandle {
   const lines = (w: string) => (mobile && w.includes(' ') ? w.split(' ') : [w]);
 
   function measure() {
+    hostBox = null;
     const b = host.getBoundingClientRect();
     W = b.width; H = b.height;
     dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5);
@@ -335,7 +336,10 @@ export function createShoal(o: ShoalOptions): ShoalHandle {
   }
 
   // ---- input
-  const pageXY = (e: { clientX: number; clientY: number }) => { const b = host.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+  // the host's position only changes on scroll or resize, so don't re-read it on every pointer move
+  let hostBox: DOMRect | null = null;
+  const forgetBox = () => { hostBox = null; };
+  const pageXY = (e: { clientX: number; clientY: number }) => { const b = (hostBox ??= host.getBoundingClientRect()); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
   const interactive = (t: EventTarget | null) => t instanceof Element && !!t.closest('a,button,[role=button],input,label,select,textarea');
   const canClick = () => phase === 'formed' || phase === 'held' || phase === 'settled';
   const onMove = (e: PointerEvent) => {
@@ -361,6 +365,8 @@ export function createShoal(o: ShoalOptions): ShoalHandle {
     startSwirl(); wake(); return true;
   }
   const onVis = () => { if (!document.hidden) wake(); };
+  window.addEventListener('scroll', forgetBox, { passive: true, capture: true });
+  window.addEventListener('resize', forgetBox);
   window.addEventListener('pointermove', onMove, { passive: true });
   document.addEventListener('click', onClick);
   document.addEventListener('visibilitychange', onVis);
@@ -414,7 +420,7 @@ export function createShoal(o: ShoalOptions): ShoalHandle {
     setMobile(m: boolean) { if (m === mobile) return; mobile = m; if (fish.length) relayout(); },
     dispose() {
       disposed = true; running = false; cancelAnimationFrame(raf); clearTimeout(timer); ro?.disconnect();
-      window.removeEventListener('pointermove', onMove); document.removeEventListener('click', onClick);
+      window.removeEventListener('pointermove', onMove); window.removeEventListener('scroll', forgetBox, { capture: true }); window.removeEventListener('resize', forgetBox); document.removeEventListener('click', onClick);
       document.removeEventListener('visibilitychange', onVis); document.documentElement.style.cursor = '';
     },
   };
