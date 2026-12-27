@@ -261,7 +261,13 @@ export function GradientOrb({
   useEffect(() => {
     const cv = canvas.current!, box = wrap.current!;
     let g = createGl(cv);
-    if (!g) return;
+    if (!g) {
+      // no WebGL: keep a soft coloured ring instead of an empty space
+      console.warn('GradientOrb: WebGL unavailable, using CSS fallback');
+      box.style.background = 'radial-gradient(circle, transparent 42%, rgba(150,120,255,0.45) 56%, transparent 70%)';
+      box.style.filter = `hue-rotate(${cfg.current.hue}deg)`;
+      return;
+    }
     let visible = true, unsub: (() => void) | null = null, lost = false;
     let rot = 0, t = 0;
 

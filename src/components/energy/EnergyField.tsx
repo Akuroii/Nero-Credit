@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEnergy } from './EnergyProvider';
 import { getCharacter, type CharacterId } from '../../data/characters';
@@ -49,6 +50,17 @@ interface EnergyFieldProps {
  */
 export function EnergyField({ reducedMotion }: EnergyFieldProps) {
   const { activeId, getPosition } = useEnergy();
+
+  // characters drift and the page scrolls, so redraw each frame while a link is showing
+  const [, setFrame] = useState(0);
+  useEffect(() => {
+    if (!activeId || reducedMotion) return;
+    let id = requestAnimationFrame(function tick() {
+      setFrame((n) => n + 1);
+      id = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [activeId, reducedMotion]);
 
   const links = (() => {
     if (!activeId || reducedMotion) return [];

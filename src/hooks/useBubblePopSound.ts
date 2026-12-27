@@ -1,3 +1,4 @@
+import { isMuted } from '../lib/mute';
 import { useEffect } from 'react';
 
 /**
@@ -58,6 +59,7 @@ function unlock() {
 }
 
 export function playBubblePop() {
+  if (isMuted()) return;
   const now = performance.now();
   if (now - lastPlay < MIN_GAP_MS) return;
   lastPlay = now;

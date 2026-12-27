@@ -1,14 +1,15 @@
 import { useCallback, useRef } from 'react';
 
+import { isMuted } from '../lib/mute';
+
 const NERO_SOUND_SRC = '/audio/nero-meow.mp3';
 
 /**
  * Nero's hover/click sound.
  *
  * Browsers restrict audio playback that isn't tied to a user gesture.
- * A `mouseenter` or `click` handler counts as a gesture in effectively
- * every browser, but some (Safari in particular, and some in-app mobile
- * browsers) are stricter still, and calling `.play()` on an element
+ * A `click` counts as a gesture, a hover does not, so hover is usually
+ * silent until the first click, and calling `.play()` on an element
  * that's already mid-playback — e.g. rapid re-hover — can also reject.
  * Both cases are handled the same way: swallow the rejection and do
  * nothing. Worst case that one trigger is silent; the page never
@@ -23,7 +24,7 @@ export function useNeroSound() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   return useCallback(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || isMuted()) return;
 
     if (!audioRef.current) {
       const el = new Audio(NERO_SOUND_SRC);
