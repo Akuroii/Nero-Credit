@@ -201,7 +201,7 @@ const allCharacters: Character[] = [
     id: 'zah',
     name: 'Zah',
     role: 'Partner',
-    avatar: '/avatars/Zah_Head.png',
+    avatar: '/avatars/Zah_Head.webp',
     position: { x: 84, y: 90 },
     mobilePosition: { x: 50, y: 51 },
     depth: 0.3,

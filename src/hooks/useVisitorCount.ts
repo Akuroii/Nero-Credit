@@ -48,7 +48,8 @@ export function useVisitorCount() {
       // load in that rare case rather than breaking.
     }
 
-    const url = alreadyCountedThisSession
+    // never inflate the real counter from local development
+    const url = alreadyCountedThisSession || import.meta.env.DEV
       ? `${COUNTER_ENDPOINT_BASE}/get/${COUNTER_KEY}`
       : `${COUNTER_ENDPOINT_BASE}/hit/${COUNTER_KEY}`;
 
